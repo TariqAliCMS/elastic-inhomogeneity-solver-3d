@@ -23,8 +23,14 @@ make                             # build
 ```
 
 That's it - this writes `Sigma.txt` (the stress profile through the
-precipitate center) in the current directory. To also plot it against
-the analytical solution:
+precipitate center) in the current directory.
+
+`make clean` removes the binary, object files, *and* these run outputs
+(`Sigma.txt`, `init.txt`, `disp.txt`, `output_params.txt`), so
+`make clean && make run` gives a fully fresh build and a fresh result in
+one step (`make run` builds first if needed, then runs the solver).
+
+To also plot the result against the analytical solution:
 
 ```
 cd results/ni_al/ni_matrix_al_precipitate

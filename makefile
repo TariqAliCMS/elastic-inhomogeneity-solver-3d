@@ -6,6 +6,7 @@ SRC = src/main.c src/globals.c src/read_input.c src/init_microstructure.c \
       src/init_displacement.c src/elastic_solver.c
 OBJ = $(SRC:.c=.o)
 BIN = elastic_solver
+RESULTS = Sigma.txt init.txt disp.txt output_params.txt
 
 all: $(BIN)
 
@@ -15,7 +16,10 @@ $(BIN): $(OBJ)
 src/%.o: src/%.c src/globals.h
 	$(CC) $(CFLAGS) -c $< -o $@
 
-clean:
-	rm -f $(OBJ) $(BIN)
+run: $(BIN)
+	./$(BIN)
 
-.PHONY: all clean
+clean:
+	rm -f $(OBJ) $(BIN) $(RESULTS)
+
+.PHONY: all run clean
