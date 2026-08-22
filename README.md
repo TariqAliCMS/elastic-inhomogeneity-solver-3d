@@ -122,8 +122,8 @@ Aggregate Properties*, 1971):
 | Ni | 246.5 | 147.3 | 124.7 |
 | Al | 107.3 | 60.9  | 28.3  |
 
-with a precipitate radius of 12 μm and a misfit strain of 0.01, on a
-128<sup>3</sup> grid. `results/ni_al/` holds two runs of this pair with the
+with a precipitate radius of 24 μm and a misfit strain of 0.01, on a
+128<sup>3</sup> grid (volume fraction ~2.8%). `results/ni_al/` holds two runs of this pair with the
 matrix/precipitate roles swapped, both checked against the same isotropic
 Eshelby closed form (`analytical.c` in each folder, alpha=matrix,
 beta=precipitate):
@@ -158,38 +158,54 @@ python3 ../../scripts/plot_stress_compare.py \
 
 **Result:** for the same 1% eigenstrain, the stress plateau inside the
 precipitate is much deeper when the *stiffer* phase is the matrix -
-Ni matrix/Al precipitate reaches about -1.38 GPa, vs. about -0.95 GPa for
+Ni matrix/Al precipitate reaches about -1.39 GPa, vs. about -0.97 GPa for
 Al matrix/Ni precipitate - because a stiffer surrounding matrix resists
 the misfit more strongly than a softer one does. The interior plateau
-matches its isotropic-Eshelby analytical prediction to ~2% for the Ni
-matrix case but only ~9% for the Al matrix case, and the Al-matrix case
-also shows visibly more grid ringing in the plateau (~3x the numerical
-scatter). Both are consistent with the same underlying cause: Ni is a
-much more anisotropic cubic crystal than Al (Zener ratio
-`A = 2*C44/(C11-C12)`: Ni ~= 2.5, Al ~= 1.2), so whichever run puts Ni's
-strongly directional elastic response in play deviates further from the
-isotropic approximation and is more sensitive to how the sphere is
-discretized on the grid.
+matches its isotropic-Eshelby analytical prediction to ~1% for the Ni
+matrix case but ~11% for the Al matrix case, and the Al-matrix case also
+shows visibly more grid ringing in the plateau. Both are consistent with
+the same underlying cause: Ni is a much more anisotropic cubic crystal
+than Al (Zener ratio `A = 2*C44/(C11-C12)`: Ni ~= 2.5, Al ~= 1.2), so
+whichever run puts Ni's strongly directional elastic response in play
+deviates further from the isotropic approximation and is more sensitive
+to how the sphere is discretized on the grid.
 
-Outside the precipitate both cases diverge more substantially from their
-analytical curves (the numerical curve even overshoots slightly positive
-around r=25-45 um in the Ni-matrix case, something the isotropic formula
-cannot produce). Two effects contribute:
+Outside the precipitate, the two cases behave very differently, and this
+is the more interesting result: the **Al-matrix/Ni-precipitate** curve
+tracks its analytical prediction closely almost all the way to the domain
+edge, while the **Ni-matrix/Al-precipitate** curve diverges substantially
+past the interface (even overshooting slightly positive around
+r=32-45 um, which the isotropic formula cannot produce). Since the
+exterior field is governed mainly by the *matrix* (the precipitate's
+influence there is a comparatively weak, localized perturbation), and
+Al is nearly isotropic (`A ~= 1.2`) while Ni is strongly anisotropic
+(`A ~= 2.5`), this is exactly what the anisotropy argument below predicts:
+**the far-field agreement is set by which phase is the matrix, not which
+one carries the misfit.**
 
-- Near the interface (r ~ 14-16 um): the analytical model assumes a sharp
-  phase boundary, while the numerical solver uses a smooth diffuse
-  interface (~3 grid points wide), which smooths/delays the transition.
+Two effects contribute to the exterior gap in the Ni-matrix case:
+
+- Near the interface (r ~ 28-32 um, just past the R0=24 um boundary): the
+  analytical model assumes a sharp phase boundary, while the numerical
+  solver uses a smooth diffuse interface (~3 grid points wide), which
+  smooths/delays the transition.
 - Farther out: this is the dominant effect. The analytical formula
   assumes an *isotropic* matrix, but Ni is a strongly anisotropic cubic
   crystal (see ratio above). For an anisotropic matrix the exterior field
   around a dilating inclusion is not a simple monotonic 1/r^3 decay in
   every direction - it has an angular dependence set by the crystal
   symmetry, and the profile here is sliced along a single `<100>`-type
-  grid axis. This was confirmed empirically by rerunning the Ni-matrix
-  case on a 192^3 domain (1.5x larger box, ~3.4x lower volume fraction):
-  if this were a periodic-boundary/finite-domain artifact, the gap at a
-  fixed radius should have shrunk; it did not change appreciably, ruling
-  that out. The interior plateau still agrees well in both cases because
-  a sphere's *interior* field under pure dilatational eigenstrain is
-  dominated by an averaged/hydrostatic response that is far less
-  sensitive to directional anisotropy than the exterior field is.
+  grid axis. This was confirmed empirically two ways: (1) rerunning the
+  Ni-matrix case on a 192^3 domain (1.5x larger box, ~3.4x lower volume
+  fraction) - if this were a periodic-boundary/finite-domain artifact,
+  the gap at a fixed radius should have shrunk; it did not change
+  appreciably. (2) Rerunning at R0=24 um instead of 12 um: the gap at a
+  fixed *absolute* distance changed, but at a fixed distance *normalized
+  by R0* (r/R0) it is essentially unchanged (e.g. at r/R0=1.33, the gap
+  was 0.164 GPa at R0=12 um and 0.159 GPa at R0=24 um) - the expected
+  signature of a self-similar angular effect tied to the material system,
+  not a finite-box or discretization artifact. The interior plateau
+  still agrees well in both cases because a sphere's *interior* field
+  under pure dilatational eigenstrain is dominated by an
+  averaged/hydrostatic response that is far less sensitive to directional
+  anisotropy than the exterior field is.

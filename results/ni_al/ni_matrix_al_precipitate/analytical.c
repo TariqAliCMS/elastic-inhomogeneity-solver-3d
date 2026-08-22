@@ -19,7 +19,7 @@ int main() {
     double V_beta  = 0.346;    // Al precipitate Poisson ratio (Hill average)
     double E_alpha = 222.9e09; // Ni matrix Young's modulus (Hill average)
     double E_beta  = 70.4e09;  // Al precipitate Young's modulus (Hill average)
-    double R0 = 12e-6;         // Precipitate radius, matches config/input_params.txt ppt_size
+    double R0 = 24e-6;         // Precipitate radius, matches config/input_params.txt ppt_size
     double et = 0.01;          // Eigenstrain (misfit strain), matches epszero
 
     double meu_alpha = 86.16e09; // Ni matrix shear modulus (Hill average)
