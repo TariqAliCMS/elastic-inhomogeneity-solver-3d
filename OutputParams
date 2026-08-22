@@ -1,0 +1,31 @@
+The name of this file is : OutputParams 
+Input is from            : InputParams 
+nx 128
+ny 128
+ny 128
+dx 0.000001
+dy 0.000001
+dz 0.000001
+dt 0.001000
+SEED=-502285
+Interface width=4.000000e+00
+Interface_energy=6.666667e-01
+diffusivity=1.000000e+00
+relax_coeff=1.615000e+00
+dt=1.000000e-01
+num_steps 1
+f0A   1.13  f0B 1.13 Vm   1.00   alpha   2.94
+c0 0.500000
+Ppt_size=0.000008	vf=0.080000
+C11m = 1.881300e+11, C12m = 9.713000e+10, C44m = 4.550000e+10
+C11p = 2.952430e+11, C12p = 1.326400e+11, C44p = 8.130000e+10
+epszero = 1.000000e-02
+Applied stress 
+0.000000e+00 0.000000e+00 0.000000e+00 0.000000e+00 0.000000e+00 0.000000e+00
+homogenous strain  
+0.000000e+00 0.000000e+00 0.000000e+00 0.000000e+00 0.000000e+00 0.000000e+00
+initflag 1
+interpolation 0
+initcount 0
+fftw_flag 1
+num of grains 1
