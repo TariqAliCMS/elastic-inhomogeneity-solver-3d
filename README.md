@@ -25,10 +25,16 @@ make                             # build
 That's it - this writes `Sigma.txt` (the stress profile through the
 precipitate center) in the current directory.
 
-`make clean` removes the binary, object files, *and* these run outputs
-(`Sigma.txt`, `init.txt`, `disp.txt`, `output_params.txt`), so
+`make clean` removes the binary, object files, and every regenerated
+output: `Sigma.txt`, `init.txt`, `disp.txt`, `output_params.txt` here,
+*and* the `Sigma.txt`/`ana_stress.txt`/`output_params.txt`/`S11.png`/
+`S22.png` in `results/ni_al/` from the example below (source and config
+files - `analytical.c`, `input_params.txt` - are left alone). So
 `make clean && make run` gives a fully fresh build and a fresh result in
-one step (`make run` builds first if needed, then runs the solver).
+one step (`make run` builds first if needed, then runs the solver), and
+`make clean && make examples` does the same for the full Ni/Al example
+below - rerunning the solver and analytical program for both cases and
+regenerating every plot.
 
 To also plot the result against the analytical solution:
 
@@ -143,7 +149,9 @@ precipitate; a small residual gap remains farther out, from the solver
 modeling a periodic array of precipitates rather than a single isolated
 one.
 
-To reproduce the other case (after `make`, as in Quick start):
+`make examples` regenerates every file below in one step (both cases plus
+the overlay plots). To do it by hand instead, for the other case (after
+`make`, as in Quick start):
 
 ```
 ./elastic_solver results/ni_al/al_matrix_ni_precipitate/input_params.txt results/ni_al/al_matrix_ni_precipitate/output_params.txt
