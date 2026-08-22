@@ -434,7 +434,56 @@ $R_0=24\,\mu\text{m}$. This self-similar ($r/R_0$) scaling is exactly the
 signature of a material-property (angular/anisotropy) effect rather than
 a domain-size or discretization artifact, which would not respect that
 scaling.
+\item Sharpening the diffuse interface (\texttt{delta} in
+\texttt{init\_microstructure.c}) from 3 grid points wide down to 1 changed
+the near-boundary $\sigma_{11}$ peak height by less than 1\%
+($0.318\to0.321$ GPa) and the far field not at all - ruling out the
+diffuse interface as the cause, even right at the boundary.
 \end{enumerate}
+
+\subsection{Gap decomposition: isolating anisotropy directly}
+
+The checks above rule out several candidate causes by elimination. A more
+direct test: replace the real cubic elastic constants with an
+\emph{isotropic-equivalent} set - same $K$ and $G$ (so the same analytical
+target applies unchanged), but $C_{44}$ set to exactly $(C_{11}-C_{12})/2$,
+forcing the Zener ratio to exactly 1 - and re-run, first at the same
+volume fraction, then on a $192^3$ domain (lower volume fraction) to
+separate a periodic-array effect from the anisotropy effect. Both matrix
+assignments were tested (\texttt{results/ni\_al/gap\_decomposition/}):
+
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+& Ni matrix (real $A_Z{\approx}2.5$) & Al matrix (real $A_Z{\approx}1.2$) \\
+\midrule
+$\sigma_{11}$ peak, original & 0.32 GPa at $r{\approx}32\,\mu\text{m}$ & 0.32 GPa at $r{\approx}32\,\mu\text{m}$ \\
+$\sigma_{11}$ peak, isotropic & 0.56 GPa at $r{\approx}25\,\mu\text{m}$ & (changed $<3\%$) \\
+$\sigma_{11}$ peak, analytical & \multicolumn{2}{c}{0.61 / 0.39 GPa at $r=R_0=24\,\mu\text{m}$ (Ni/Al matrix resp.)} \\
+Far-field sign, original & overshoots positive & already correct sign \\
+Far-field sign, isotropic & stays negative (correct) & unchanged \\
+Interior plateau error, original & 1.09\% & 11\% \\
+Interior plateau error, isotropic+low-vf & 0.26\% & (small change) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For the Ni matrix (strongly anisotropic), isotropizing the material closes
+most of the gap: the $\sigma_{11}$ peak moves close to the analytical
+height and location, the spurious positive far-field overshoot disappears
+entirely, and combined with the larger-domain run the sim-vs-analytical
+gap shrinks 70--95\% at nearly every sampled radius. For the Al matrix
+(already nearly isotropic), isotropizing changes almost nothing - there
+was not much anisotropy to remove.
+
+\textbf{This contrast is itself strong evidence.} A generic numerical
+artifact (grid resolution, interface treatment, FFT ringing) would not be
+expected to respond so differently depending on how anisotropic the real
+material happens to be. What remains after isotropizing is a smaller,
+roughly matrix-independent effect that shrinks with volume fraction in
+both cases - consistent with the well-documented periodic-array
+correction in homogenization theory (Rayleigh, 1892, for periodic sphere
+arrays) rather than anything specific to this solver.
 
 \section{Stress-controlled loading validation}
 \label{sec:validation-stress}
@@ -476,6 +525,9 @@ linear and nonlinear mechanical properties of composites,'' \emph{C. R.
 Acad. Sci. Paris} II 318, 1417--1423 (1994).
 \item G. Simmons, H. Wang, \emph{Single Crystal Elastic Constants and
 Calculated Aggregate Properties: A Handbook}, 2nd ed., MIT Press (1971).
+\item Lord Rayleigh, ``On the influence of obstacles arranged in
+rectangular order upon the properties of a medium,'' \emph{Phil. Mag.}
+34, 481--502 (1892).
 \end{enumerate}
 
 \end{document}

@@ -56,13 +56,17 @@ docs/
   formulation.tex/.pdf   full formulation - physics, FFT scheme, stress-control
                           derivation, code map, validation results
 scripts/
-  plot_stress.py          plots one case: numerical vs. analytical (S11/S22 PNGs)
-  plot_stress_compare.py  overlays two cases on the same axes
+  plot_stress.py              plots one case: numerical vs. analytical (S11/S22 PNGs)
+  plot_stress_compare.py      overlays two cases on the same axes
+  plot_gap_decomposition.py   overlays original/isotropic-equivalent/lower-vf runs
 results/
   ni_al/ni_matrix_al_precipitate/  Ni matrix, Al precipitate: input_params.txt,
                                     analytical.c, Sigma.txt, ana_stress.txt, S11/S22.png
   ni_al/al_matrix_ni_precipitate/  same, with matrix/precipitate swapped
   ni_al/S11_compare.png, S22_compare.png   both cases overlaid
+  ni_al/gap_decomposition/     isotropic-equivalent re-runs isolating the
+                                anisotropy vs. volume-fraction contributions
+                                to the sim-vs-analytical gap (see its README.md)
 makefile
 ```
 
@@ -183,29 +187,55 @@ Al is nearly isotropic (`A ~= 1.2`) while Ni is strongly anisotropic
 **the far-field agreement is set by which phase is the matrix, not which
 one carries the misfit.**
 
-Two effects contribute to the exterior gap in the Ni-matrix case:
+Several checks ruled out numerical/discretization artifacts as the cause
+of the exterior gap:
 
-- Near the interface (r ~ 28-32 um, just past the R0=24 um boundary): the
-  analytical model assumes a sharp phase boundary, while the numerical
-  solver uses a smooth diffuse interface (~3 grid points wide), which
-  smooths/delays the transition.
-- Farther out: this is the dominant effect. The analytical formula
-  assumes an *isotropic* matrix, but Ni is a strongly anisotropic cubic
-  crystal (see ratio above). For an anisotropic matrix the exterior field
-  around a dilating inclusion is not a simple monotonic 1/r^3 decay in
-  every direction - it has an angular dependence set by the crystal
-  symmetry, and the profile here is sliced along a single `<100>`-type
-  grid axis. This was confirmed empirically two ways: (1) rerunning the
-  Ni-matrix case on a 192^3 domain (1.5x larger box, ~3.4x lower volume
-  fraction) - if this were a periodic-boundary/finite-domain artifact,
-  the gap at a fixed radius should have shrunk; it did not change
-  appreciably. (2) Rerunning at R0=24 um instead of 12 um: the gap at a
-  fixed *absolute* distance changed, but at a fixed distance *normalized
-  by R0* (r/R0) it is essentially unchanged (e.g. at r/R0=1.33, the gap
-  was 0.164 GPa at R0=12 um and 0.159 GPa at R0=24 um) - the expected
-  signature of a self-similar angular effect tied to the material system,
-  not a finite-box or discretization artifact. The interior plateau
-  still agrees well in both cases because a sphere's *interior* field
-  under pure dilatational eigenstrain is dominated by an
-  averaged/hydrostatic response that is far less sensitive to directional
-  anisotropy than the exterior field is.
+- Rerunning the Ni-matrix case on a 192^3 domain (1.5x larger box,
+  ~3.4x lower volume fraction): if this were a periodic-boundary/finite-
+  domain artifact, the gap at a fixed radius should have shrunk; it did
+  not change appreciably.
+- Rerunning at R0=24 um instead of 12 um: the gap at a fixed *absolute*
+  distance changed, but at a fixed distance *normalized by R0* (r/R0) it
+  is essentially unchanged (e.g. at r/R0=1.33, the gap was 0.164 GPa at
+  R0=12 um and 0.159 GPa at R0=24 um).
+- Sharpening the diffuse interface from 3 grid points wide down to 1
+  (`delta` in `init_microstructure.c`) changed the near-boundary peak
+  height by less than 1% (0.318 -> 0.321 GPa) and the far field not at
+  all - so the diffuse interface isn't the cause either, even near the
+  boundary.
+
+### Gap decomposition: isolating anisotropy directly
+
+Rather than rely only on elimination, `results/ni_al/gap_decomposition/`
+runs a direct test: replace the real cubic elastic constants with an
+**isotropic-equivalent** set (same `K` and `G`, but `C44` forced to
+`(C11-C12)/2` so the Zener ratio is exactly 1) and rerun, first at the
+same volume fraction, then at a larger domain (lower volume fraction) to
+separate a periodic-array effect from the anisotropy effect. See that
+folder's README for the full writeup; summary:
+
+- **Ni matrix / Al precipitate** (Ni is strongly anisotropic, ratio
+  ~2.5): isotropizing closes most of the gap. The tangential stress peak
+  moves from 0.32 GPa at r~32um to 0.56 GPa at r~25um (analytical:
+  0.61 GPa at r=R0=24um), and the spurious positive overshoot in the
+  far-field radial stress disappears entirely. Combined with the
+  larger-domain run, the sim-vs-analytical gap shrinks 70-95% at nearly
+  every sampled radius, and the interior plateau error drops from 1.09%
+  to 0.26%.
+- **Al matrix / Ni precipitate** (Al is already nearly isotropic, ratio
+  ~1.2): isotropizing changes almost nothing, because there wasn't much
+  anisotropy to remove in the first place.
+
+That contrast - the correction matters a lot for the strongly anisotropic
+matrix and barely at all for the nearly-isotropic one - is itself strong
+evidence: a generic numerical artifact wouldn't track how anisotropic the
+real material happens to be. What's left over after isotropizing is a
+smaller, roughly matrix-independent volume-fraction effect (interior
+plateau moves further toward the analytical value as volume fraction
+drops, in both cases), consistent with the well known periodic-array
+correction in homogenization theory (documented since Rayleigh 1892 for
+periodic sphere arrays) rather than anything specific to this solver.
+
+See `results/ni_al/gap_decomposition/S11_ni_matrix.png` /
+`S22_ni_matrix.png` and `S11_al_matrix.png` / `S22_al_matrix.png` for the
+overlaid comparison plots.
