@@ -117,10 +117,31 @@ This writes `S11.png` / `S22.png` in `results/ni_al/`, overlaying the FFT
 solver's stress profile with the isotropic Eshelby analytical solution
 (matrix/precipitate isotropic `E`/`nu` taken as the Voigt-Reuss-Hill
 average of the cubic constants above). The plateau stress inside the
-precipitate agrees with the analytical solution to within ~1%; the
-predicted peak stress just outside the interface differs slightly because
-the analytical model assumes a sharp phase boundary while the numerical
-solver uses a smooth diffuse interface.
+precipitate agrees with the analytical solution to within ~2%.
+
+Outside the precipitate the two curves diverge more substantially (the
+numerical curve even overshoots slightly positive around r=25-45 um,
+something the isotropic formula cannot produce). Two effects contribute:
+
+- Near the interface (r ~ 14-16 um): the analytical model assumes a sharp
+  phase boundary, while the numerical solver uses a smooth diffuse
+  interface (~3 grid points wide), which smooths/delays the transition.
+- Farther out: this is the dominant effect. The analytical formula
+  assumes an *isotropic* matrix, but Ni is a strongly anisotropic cubic
+  crystal (Zener ratio `A = 2*C44/(C11-C12) ~= 2.5`; the solver's actual
+  reference medium, averaged over matrix and precipitate, is still
+  `A ~= 2.1`). For an anisotropic matrix the exterior field around a
+  dilating inclusion is not a simple monotonic 1/r^3 decay in every
+  direction - it has an angular dependence set by the crystal symmetry,
+  and the profile here is sliced along a single `<100>`-type grid axis.
+  This was confirmed empirically by rerunning the same case on a 192^3
+  domain (1.5x larger box, ~3.4x lower volume fraction): if this were a
+  periodic-boundary/finite-domain artifact, the gap at a fixed radius
+  should have shrunk; it did not change appreciably, ruling that out.
+  The interior plateau still agrees well because a sphere's *interior*
+  field under pure dilatational eigenstrain is dominated by an
+  averaged/hydrostatic response that is far less sensitive to directional
+  anisotropy than the exterior field is.
 
 ## Other archived cases
 
