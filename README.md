@@ -11,6 +11,10 @@ This repository originally also contained an unfinished phase-field
 that code was never wired into the compiled binary and has been removed.
 What remains is exactly the elastic-inhomogeneity solver path.
 
+**See [`docs/formulation.pdf`](docs/formulation.pdf) for the complete
+formulation** - every equation, matched to the exact function that
+implements it, plus the validation results below.
+
 ## Physics / method
 
 - A single precipitate is represented by a smooth (tanh-profile) order
@@ -30,6 +34,11 @@ What remains is exactly the elastic-inhomogeneity solver path.
 - `results/ni_al/*/analytical.c` are standalone reference implementations
   of the classical isotropic Eshelby solution for a sphere with a
   dilatational eigenstrain, used to sanity-check the numerical solver.
+- The macroscopic loading can be either strain-controlled (`hom_strain_v`,
+  prescribed directly) or stress-controlled (`sigappl_v`, a target average
+  stress - the solver then solves for the macroscopic strain that produces
+  it via the homogenized stiffness of the microstructure; see
+  `docs/formulation.pdf` Section 4 for the full derivation).
 
 ## Repository layout
 
@@ -43,6 +52,9 @@ src/                    solver source
   elastic_solver.c       the FFT iteration + final stress evaluation -> Sigma.txt
 config/
   input_params.txt      run parameters (grid, elastic constants, misfit strain...)
+docs/
+  formulation.tex/.pdf   full formulation - physics, FFT scheme, stress-control
+                          derivation, code map, validation results
 scripts/
   plot_stress.py          plots one case: numerical vs. analytical (S11/S22 PNGs)
   plot_stress_compare.py  overlays two cases on the same axes
@@ -74,7 +86,7 @@ produces the `elastic_solver` binary.
 Defaults to `config/input_params.txt` / `output_params.txt`. Writes
 `init.txt` (precipitate shape slice), `disp.txt` (initial displacement
 slice) and `Sigma.txt` (converged stress slice through the precipitate
-center: columns `j  sigma11  sigma22  sigma33`).
+center: columns `j  sigma11  sigma22  sigma33  sigma23  sigma13  sigma12`).
 
 `config/input_params.txt` is a fixed-order, whitespace-separated parameter
 file (the label words are for readability only - the parser reads by
@@ -87,7 +99,14 @@ ppt_size             precipitate radius (m)
 C11m C12m C44m       matrix cubic elastic constants (Pa)
 C11p C12p C44p       precipitate cubic elastic constants (Pa)
 epszero              dilatational eigenstrain (misfit strain)
-homstrain             applied homogeneous strain, 6 Voigt components
+sigappl              target macroscopic (average) stress, 6 Voigt
+                      components (Pa) - leave all-zero to use homstrain
+                      directly; if any component is nonzero, the solver
+                      solves for the macroscopic strain that produces this
+                      average stress instead, self-consistently every
+                      iteration (see docs/formulation.pdf Section 4)
+homstrain             applied homogeneous strain, 6 Voigt components -
+                      used directly unless overridden by sigappl above
 fftw_flag             0=ESTIMATE 1=MEASURE 2=PATIENT 3=EXHAUSTIVE
 ```
 

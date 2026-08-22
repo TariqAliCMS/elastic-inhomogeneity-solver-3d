@@ -8,3 +8,9 @@ elastic_solver
 /init.txt
 /Sigma.txt
 /output_params.txt
+
+# LaTeX build artifacts (keep formulation.tex and formulation.pdf)
+docs/*.aux
+docs/*.log
+docs/*.out
+docs/*.toc

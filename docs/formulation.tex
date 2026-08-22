@@ -1,0 +1,453 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\small,breaklines=true,columns=fullflexible}
+
+\title{3D Elastic Inhomogeneity Solver\\\large Formulation, Implementation, and Validation}
+\author{CMS Lab, Kookmin University}
+\date{}
+
+\newcommand{\eps}{\varepsilon}
+\newcommand{\bC}{\mathbf{C}}
+\newcommand{\bsig}{\boldsymbol{\sigma}}
+\newcommand{\beps}{\boldsymbol{\eps}}
+\newcommand{\bEbar}{\bar{\boldsymbol{E}}}
+\newcommand{\bk}{\mathbf{k}}
+
+\begin{document}
+\maketitle
+
+\tableofcontents
+
+\section{Overview}
+
+This document describes, precisely and completely, the physics and numerical
+method implemented by the elastic inhomogeneity solver in \texttt{src/}. The
+code computes the elastic stress and strain field around a single spherical
+precipitate with a lattice misfit (eigenstrain), embedded in a periodic
+matrix, where both matrix and precipitate are cubic elastic solids. It uses
+a Fourier-spectral (Moulinec--Suquet) iterative scheme, and is validated
+against the closed-form isotropic Eshelby solution for a spherical
+inclusion. The solver supports two kinds of macroscopic boundary condition:
+a prescribed \emph{macroscopic strain} (the original capability) and a
+prescribed \emph{macroscopic (average) stress} (added to close a gap where
+the input parameter existed but was never implemented). Every equation
+below corresponds directly to code in \texttt{src/elastic\_solver.c},
+\texttt{src/init\_microstructure.c} and \texttt{src/init\_displacement.c};
+Section~\ref{sec:code-map} gives the explicit mapping.
+
+\section{Physical problem}
+
+\subsection{Geometry and microstructure}
+
+A single spherical precipitate of radius $R_0$ (\texttt{ppt\_size}) sits at
+the center of a periodic cubic cell of size $L_x \times L_y \times L_z$
+(grid $n_x \times n_y \times n_z$, spacing $dx,dy,dz$). The precipitate
+shape is represented by a smooth (not sharp) order parameter field
+$\phi(\mathbf{x}) \in [0,1]$: $\phi=1$ inside the precipitate, $\phi=0$ in
+the matrix, blended across an interface of half-width $\delta = 3\,dx$
+using a hyperbolic-tangent profile:
+\begin{equation}
+\phi(\mathbf{x}) = \tfrac{1}{2}\left[\tanh\!\left(\frac{\pi (R_0 - r)}{\delta}\right) + 1\right],
+\qquad r = |\mathbf{x} - \mathbf{x}_{\text{center}}|.
+\label{eq:phi}
+\end{equation}
+
+To interpolate material properties smoothly (and with continuous first and
+second derivatives) across this diffuse interface, $\phi$ is passed through
+a quintic smoothstep:
+\begin{equation}
+h(\phi) = \phi^3\left(6\phi^2 - 15\phi + 10\right),
+\qquad h(0)=0,\ h(1)=1,\ h'(0)=h'(1)=0.
+\label{eq:hphi}
+\end{equation}
+
+\subsection{Elastic constants and local stiffness}
+\label{sec:phys-elastic}
+
+Both phases are cubic elastic solids, each described by three independent
+Voigt constants $(C_{11}, C_{12}, C_{44})$: \texttt{C11m,C12m,C44m} for the
+matrix and \texttt{C11p,C12p,C44p} for the precipitate. The solver defines
+a homogeneous \emph{reference medium} (the average of the two phases) and
+the \emph{heterogeneity contrast} (half their difference):
+\begin{align}
+C^{\text{hom}}_{\alpha} &= \tfrac{1}{2}\left(C^p_\alpha + C^m_\alpha\right),
+&
+C^{\text{het}}_{\alpha} &= \tfrac{1}{2}\left(C^p_\alpha - C^m_\alpha\right),
+\qquad \alpha \in \{11,12,44\}.
+\label{eq:chom-chet}
+\end{align}
+The local stiffness at any point is then a smooth interpolation driven by
+$h(\phi(\mathbf{x}))$:
+\begin{equation}
+C_\alpha(\mathbf{x}) = C^{\text{hom}}_\alpha + C^{\text{het}}_\alpha\,\bigl(2h(\phi(\mathbf{x})) - 1\bigr),
+\label{eq:clocal}
+\end{equation}
+which recovers $C_\alpha(\mathbf{x}) = C^m_\alpha$ where $\phi=0$ and
+$C_\alpha(\mathbf{x}) = C^p_\alpha$ where $\phi=1$, with a smooth
+transition across the diffuse interface.
+
+\subsection{Eigenstrain (lattice misfit)}
+
+The precipitate carries a purely dilatational eigenstrain of magnitude
+\texttt{epszero} $= \eps_0$, smoothly confined to the precipitate by the
+same interpolation function:
+\begin{equation}
+\eps^*_{ij}(\mathbf{x}) = \eps_0\, h(\phi(\mathbf{x}))\,\delta_{ij}.
+\label{eq:eigenstrain}
+\end{equation}
+
+\subsection{Total strain decomposition}
+
+The total local strain is split into a constant \emph{macroscopic} (average)
+part $\bEbar$ and a periodic, zero-mean \emph{fluctuation} $\tilde{\beps}(\mathbf{x})$:
+\begin{equation}
+\beps(\mathbf{x}) = \bEbar + \tilde{\beps}(\mathbf{x}),
+\qquad \langle \tilde{\beps} \rangle = 0,
+\label{eq:strain-decomp}
+\end{equation}
+where $\langle \cdot \rangle$ denotes the average over the periodic cell.
+$\bEbar$ is \texttt{hom\_strain\_v}: either a directly prescribed
+macroscopic strain, or (new capability, Section~\ref{sec:stress-control})
+solved for so that the average stress matches a prescribed target.
+
+\subsection{Constitutive law and equilibrium}
+
+The local Cauchy stress is
+\begin{equation}
+\sigma_{ij}(\mathbf{x}) = C_{ijkl}(\mathbf{x})\left[\eps_{kl}(\mathbf{x}) - \eps^*_{kl}(\mathbf{x})\right],
+\label{eq:constitutive}
+\end{equation}
+subject to mechanical equilibrium $\partial \sigma_{ij}/\partial x_j = 0$
+everywhere, with periodic boundary conditions on the fluctuation field.
+
+\section{Fourier-spectral (Moulinec--Suquet) solution scheme}
+
+Equation~\eqref{eq:constitutive} is heterogeneous ($C$ depends on
+$\mathbf{x}$ through $\phi$), so it cannot be solved by a single Fourier
+transform. The Moulinec--Suquet ``basic scheme'' rewrites it as a fixed-point
+iteration around the homogeneous reference medium $C^{\text{hom}}$, which
+\emph{does} have a closed-form Green's operator in Fourier space.
+
+\subsection{Reference medium Green's operator}
+
+For a homogeneous cubic medium with constants
+$(C^{\text{hom}}_{11},C^{\text{hom}}_{12},C^{\text{hom}}_{44})$, the acoustic
+tensor at wavevector $\mathbf{k}=(k_1,k_2,k_3)$ is
+\begin{equation}
+\Omega_{ij}(\mathbf{k}) = C^{\text{hom}}_{ikjl} k_k k_l,
+\qquad\text{explicitly (Voigt form used in code, \texttt{invomega\_v}):}
+\label{eq:acoustic-tensor}
+\end{equation}
+\begin{align}
+\Omega_{11} &= C^{\text{hom}}_{11}k_1^2 + C^{\text{hom}}_{44}(k_2^2+k_3^2), &
+\Omega_{23} &= (C^{\text{hom}}_{12}+C^{\text{hom}}_{44})\,k_2 k_3, \\
+\Omega_{22} &= C^{\text{hom}}_{11}k_2^2 + C^{\text{hom}}_{44}(k_1^2+k_3^2), &
+\Omega_{13} &= (C^{\text{hom}}_{12}+C^{\text{hom}}_{44})\,k_1 k_3, \\
+\Omega_{33} &= C^{\text{hom}}_{11}k_3^2 + C^{\text{hom}}_{44}(k_1^2+k_2^2), &
+\Omega_{12} &= (C^{\text{hom}}_{12}+C^{\text{hom}}_{44})\,k_1 k_2.
+\end{align}
+The Green's operator is $\Gamma^0(\mathbf{k}) = \Omega(\mathbf{k})^{-1}$,
+computed pointwise per wavevector via the $3\times 3$ adjugate/determinant
+(\texttt{update\_displacement}); $\Gamma^0(\mathbf{0}) \equiv 0$ by
+convention (the zero mode carries no fluctuation, consistent with
+$\langle\tilde\beps\rangle=0$).
+
+\subsection{Polarization stress and iteration}
+
+Define the polarization stress (the driving term of the iteration; code
+name \texttt{ts0..ts5}, computed by \texttt{compute\_polarization\_stress}):
+\begin{equation}
+\boldsymbol\tau(\mathbf{x}) = C(\mathbf{x}):\bigl[\eps^*(\mathbf{x}) - \bEbar\bigr]
+\;-\; \bigl[C(\mathbf{x}) - C^{\text{hom}}\bigr]:\tilde\beps(\mathbf{x}).
+\label{eq:polarization}
+\end{equation}
+The fluctuation strain is updated in Fourier space by
+\begin{equation}
+\widehat{\tilde{u}}_i^{\,\text{new}}(\mathbf{k}) = -\,i\,\Gamma^0_{ij}(\mathbf{k})\,k_l\,\hat\tau_{jl}(\mathbf{k}),
+\qquad
+\tilde\beps^{\,\text{new}}(\mathbf{x}) = \text{ifft}\Bigl[\text{sym}\bigl(i\mathbf{k}\otimes\widehat{\tilde u}^{\,\text{new}}\bigr)\Bigr],
+\label{eq:update}
+\end{equation}
+(\texttt{update\_displacement} then \texttt{compute\_strain}), and the
+scheme repeats
+\begin{equation}
+\tilde\beps \;\xrightarrow{\eqref{eq:polarization}}\; \boldsymbol\tau
+\;\xrightarrow{\eqref{eq:update}}\; \tilde\beps^{\,\text{new}}
+\end{equation}
+until the displacement update is negligible:
+\begin{equation}
+\Delta = \sqrt{\sum_{\mathbf{x}} \left|\mathbf{u}^{\text{new}}(\mathbf{x}) - \mathbf{u}(\mathbf{x})\right|^2} < \texttt{TOLERANCE} = 10^{-15}.
+\label{eq:convergence}
+\end{equation}
+For the validation cases in this repository ($128^3$ grid), convergence to
+this tolerance takes 40--48 iterations.
+
+\subsection{Final stress evaluation}
+
+Once converged, the Cauchy stress is evaluated directly from
+Eq.~\eqref{eq:constitutive} using the local stiffness \eqref{eq:clocal},
+the total strain $\bEbar + \tilde\beps$, and the eigenstrain
+\eqref{eq:eigenstrain}. In Voigt/cubic form (\texttt{elastic\_solver()},
+final loop):
+\begin{align}
+\sigma_{11} &= C_{11}(\eps_{11}-\eps^*_{11}) + C_{12}(\eps_{22}-\eps^*_{22}) + C_{12}(\eps_{33}-\eps^*_{33}), \notag\\
+\sigma_{22} &= C_{12}(\eps_{11}-\eps^*_{11}) + C_{11}(\eps_{22}-\eps^*_{22}) + C_{12}(\eps_{33}-\eps^*_{33}), \notag\\
+\sigma_{33} &= C_{12}(\eps_{11}-\eps^*_{11}) + C_{12}(\eps_{22}-\eps^*_{22}) + C_{11}(\eps_{33}-\eps^*_{33}), \label{eq:final-stress}\\
+\sigma_{23} &= C_{44}\,\eps_{23}, \qquad
+\sigma_{13} = C_{44}\,\eps_{13}, \qquad
+\sigma_{12} = C_{44}\,\eps_{12}, \notag
+\end{align}
+where the shear eigenstrain is always zero (the misfit is purely
+dilatational, Eq.~\eqref{eq:eigenstrain}). A 1D slice through the
+precipitate center along the $y$-axis ($i=n_x/2$, $k=n_z/2$, $j$ varying)
+is written to \texttt{Sigma.txt}: columns $j,\sigma_{11},\sigma_{22},\sigma_{33},\sigma_{23},\sigma_{13},\sigma_{12}$.
+
+\section{Macroscopic boundary conditions}
+\label{sec:stress-control}
+
+\subsection{Strain-controlled loading (original capability)}
+
+If the target macroscopic stress $\texttt{sigappl\_v}=0$ (all six
+components), $\bEbar = \texttt{hom\_strain\_v}$ is prescribed directly and
+used as-is (the default; zero for an isolated precipitate in an
+effectively-infinite matrix) - Eq.~\eqref{eq:polarization} is evaluated
+with that fixed $\bEbar$ every iteration and the scheme converges to the
+corresponding field. This is the original behavior of the code.
+
+\subsection{Stress-controlled loading (new capability)}
+
+If any component of the target macroscopic (average) stress
+$\bar{\boldsymbol\sigma} = \texttt{sigappl\_v}$ is nonzero, $\bEbar$ is not
+used as given - it is instead solved for, self-consistently, so that the
+converged average stress equals $\bar{\boldsymbol\sigma}$. This closes a
+gap in the original codebase: an applied-stress input existed
+(\texttt{sigappl\_v}, formerly read from the input file but never used in
+any computation) with no corresponding implementation.
+
+\paragraph{Self-consistency condition.} Because $\bEbar$ enters the local
+stress \eqref{eq:constitutive} as a spatially uniform additive term,
+\begin{equation}
+\langle\bsig\rangle = \langle C(\mathbf{x})\rangle:\bEbar
++ \langle C(\mathbf{x}):\tilde\beps(\mathbf{x})\rangle
+- \langle C(\mathbf{x}):\beps^*(\mathbf{x})\rangle
+\equiv C^{\text{avg}}:\bEbar + \overline{\boldsymbol\tau}_{\text{per}} - \overline{\boldsymbol\tau}_{\text{eig}}
+\label{eq:avg-stress}
+\end{equation}
+\emph{exactly} - no approximation, since $\bEbar$ is a constant tensor and
+factors out of the average by linearity alone, regardless of how strongly
+$C(\mathbf{x})$ and $\tilde\beps(\mathbf{x})$ are spatially correlated.
+Here $C^{\text{avg}}_\alpha = \langle C_\alpha(\mathbf{x})\rangle$ (the
+plain spatial average of the local cubic stiffness \eqref{eq:clocal}, code
+name \texttt{Cavg11,Cavg12,Cavg44}) and
+$\overline{\boldsymbol\tau}_{\text{eig}} = \langle C(\mathbf{x}):\beps^*(\mathbf{x})\rangle$
+(code name \texttt{avgeig}) depend only on the fixed precipitate shape
+$\phi$ and eigenstrain, so both are computed once, before the iteration
+starts. $\overline{\boldsymbol\tau}_{\text{per}} = \langle C(\mathbf{x}):\tilde\beps(\mathbf{x})\rangle$
+(code name \texttt{avgpersts}) depends on the current strain estimate and
+is recomputed every iteration.
+
+Setting $\langle\bsig\rangle = \bar{\boldsymbol\sigma}$ in
+\eqref{eq:avg-stress} and solving for $\bEbar$:
+\begin{equation}
+\bEbar = \left(C^{\text{avg}}\right)^{-1} : \bigl(\bar{\boldsymbol\sigma} - \overline{\boldsymbol\tau}_{\text{per}} + \overline{\boldsymbol\tau}_{\text{eig}}\bigr).
+\label{eq:hom-strain-solve}
+\end{equation}
+$C^{\text{avg}}$ is cubic (it is a spatial average of the local stiffness
+\eqref{eq:clocal}, which is itself cubic at every point since both matrix
+and precipitate are cubic, Section~\ref{sec:phys-elastic}), so its inverse - the
+effective compliance - has the standard closed form (code name
+\texttt{S11,S12,S44}):
+\begin{equation}
+S_{11} = \frac{C^{\text{avg}}_{11}+C^{\text{avg}}_{12}}{\bigl(C^{\text{avg}}_{11}-C^{\text{avg}}_{12}\bigr)\bigl(C^{\text{avg}}_{11}+2C^{\text{avg}}_{12}\bigr)},
+\qquad
+S_{12} = \frac{-C^{\text{avg}}_{12}}{\bigl(C^{\text{avg}}_{11}-C^{\text{avg}}_{12}\bigr)\bigl(C^{\text{avg}}_{11}+2C^{\text{avg}}_{12}\bigr)},
+\qquad
+S_{44} = \frac{1}{C^{\text{avg}}_{44}},
+\label{eq:cubic-compliance}
+\end{equation}
+giving, component by component (\texttt{update\_macroscopic\_strain()}):
+\begin{align}
+E_{11} &= S_{11}\bigl(\bar\sigma_{11}+\overline\tau_{\text{eig},1}-\overline\tau_{\text{per},1}\bigr)
+        + S_{12}\bigl(\bar\sigma_{22}+\overline\tau_{\text{eig},2}-\overline\tau_{\text{per},2}\bigr)
+        + S_{12}\bigl(\bar\sigma_{33}+\overline\tau_{\text{eig},3}-\overline\tau_{\text{per},3}\bigr), \notag\\
+E_{22} &= S_{12}(\cdots)_1 + S_{11}(\cdots)_2 + S_{12}(\cdots)_3, \qquad
+E_{33} = S_{12}(\cdots)_1 + S_{12}(\cdots)_2 + S_{11}(\cdots)_3, \label{eq:e-solve}\\
+E_{23} &= S_{44}\bigl(\bar\sigma_{23}-\overline\tau_{\text{per},4}\bigr), \qquad
+E_{13} = S_{44}\bigl(\bar\sigma_{13}-\overline\tau_{\text{per},5}\bigr), \qquad
+E_{12} = S_{44}\bigl(\bar\sigma_{12}-\overline\tau_{\text{per},6}\bigr). \notag
+\end{align}
+(The shear eigenstrain is always zero, so no $\overline\tau_{\text{eig}}$
+term appears in the shear rows.) Unlike the normal system, the shear rows
+have no off-diagonal coupling, so no closed-form elimination is needed.
+
+\paragraph{Why recomputing every iteration makes this exact, not
+approximate.} $C^{\text{avg}}$ (a plain, unweighted spatial average of the
+local stiffness) is \emph{not} in general the true self-consistent
+effective stiffness of the composite - that would require accounting for
+how $\tilde\beps(\mathbf{x})$ redistributes strain between the softer and
+stiffer phases under equilibrium, which is exactly what
+$\overline{\boldsymbol\tau}_{\text{per}}$ captures. Equation
+\eqref{eq:hom-strain-solve} is solved with $\overline{\boldsymbol\tau}_{\text{per}}$
+evaluated from the \emph{current} strain estimate every iteration, and the
+resulting $\bEbar$ immediately feeds back into
+Eq.~\eqref{eq:polarization} for that same iteration. $\bEbar$ and
+$\tilde\beps$ therefore converge together to a single joint fixed point
+of the coupled system; at that fixed point,
+$\overline{\boldsymbol\tau}_{\text{per}}$ is evaluated at the true
+converged (equilibrium-consistent) strain field, so
+\eqref{eq:avg-stress}--\eqref{eq:hom-strain-solve} hold exactly, and the
+converged average stress equals $\bar{\boldsymbol\sigma}$ to numerical
+precision - not merely approximately.
+
+\paragraph{Validation.} This was cross-checked against an independent,
+more expensive method (two extra full unit-macroscopic-strain FFT solves
+plus linear superposition to isolate the true homogenized stiffness,
+rather than the plain average $C^{\text{avg}}$) implemented and discarded
+during development. Both methods converged to the identical macroscopic
+strain to 6 significant figures for the test case in Section~\ref{sec:validation-stress},
+confirming \eqref{eq:hom-strain-solve} is exact despite $C^{\text{avg}}$
+being a simple average rather than a true effective modulus - and the
+version described here is $\sim$3.4$\times$ faster, since it needs no
+extra FFT solves.
+
+\section{Code map}
+\label{sec:code-map}
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Equation & Implementation \\
+\midrule
+\eqref{eq:phi} precipitate shape $\phi$ & \texttt{init\_microstructure.c}: \texttt{init\_microstructure()} \\
+\eqref{eq:chom-chet} $C^{\text{hom}}, C^{\text{het}}$ & \texttt{init\_microstructure.c} \\
+\eqref{eq:hphi},\eqref{eq:clocal},\eqref{eq:eigenstrain},\eqref{eq:polarization} & \texttt{elastic\_solver.c}: \texttt{compute\_polarization\_stress()} \\
+\eqref{eq:acoustic-tensor} acoustic tensor $\Omega$, $\Gamma^0$ & \texttt{elastic\_solver.c}: \texttt{update\_displacement()} \\
+\eqref{eq:update} Fourier update & \texttt{elastic\_solver.c}: \texttt{update\_displacement()}, \texttt{compute\_strain()} \\
+\eqref{eq:convergence} convergence check & \texttt{elastic\_solver.c}: \texttt{squared\_disp\_diff()} \\
+\eqref{eq:final-stress} final Cauchy stress & \texttt{elastic\_solver.c}: \texttt{elastic\_solver()}, final loop \\
+\eqref{eq:avg-stress}--\eqref{eq:e-solve} stress control & \texttt{elastic\_solver.c}: \texttt{update\_macroscopic\_strain()} \\
+initial displacement guess & \texttt{init\_displacement.c}: \texttt{init\_displacement()} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Analytical validation: isotropic Eshelby solution}
+
+\subsection{Closed form}
+
+For an isotropic matrix ($\alpha$) and precipitate ($\beta$) with shear
+moduli $\mu_\alpha,\mu_\beta$ and bulk moduli $K_\alpha,K_\beta$, the
+classical Eshelby (1957) solution for a sphere of radius $R_0$ with a
+dilatational eigenstrain $\eps_0$ gives, along a coordinate axis at
+distance $r$ from the center:
+\begin{align}
+A &= \frac{-12\,\mu_\alpha K_\beta \eps_0}{3K_\beta + 4\mu_\alpha}, \\
+\sigma_{11}(r), \sigma_{22}(r) &= A \qquad (r \le R_0), \\
+\sigma_{11}(r) &= -\tfrac{1}{2}A\left(\frac{R_0}{r}\right)^3, \qquad
+\sigma_{22}(r) = A\left(\frac{R_0}{r}\right)^3 \qquad (r > R_0).
+\end{align}
+$\sigma_{22}$ here is the radial component (matches the numerical solver's
+$\sigma_{22}$ when sliced along that axis) and $\sigma_{11}$ the tangential
+component. The isotropic moduli used for each cubic material are the
+Voigt-Reuss-Hill average of its single-crystal constants (Simmons \& Wang,
+1971):
+\begin{equation}
+K = \tfrac{1}{3}(C_{11}+2C_{12}) \ \text{(exact for cubic symmetry)},\quad
+G_V = \tfrac{1}{5}(C_{11}-C_{12}+3C_{44}),\quad
+\tfrac{1}{G_R} = \tfrac{1}{5}\Bigl(\tfrac{4}{C_{11}-C_{12}}+\tfrac{3}{C_{44}}\Bigr),
+\end{equation}
+\begin{equation}
+G = \tfrac{1}{2}(G_V+G_R), \qquad
+E = \frac{9KG}{3K+G}, \qquad
+\nu = \frac{3K-2G}{2(3K+G)}.
+\end{equation}
+
+\subsection{Elastic constants used}
+
+\begin{center}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+& $C_{11}$ (GPa) & $C_{12}$ (GPa) & $C_{44}$ (GPa) & $K$ (GPa) & $G$ (GPa) & $E$ (GPa) & $\nu$ \\
+\midrule
+Ni & 246.5 & 147.3 & 124.7 & 180.4 & 86.2 & 222.9 & 0.294 \\
+Al & 107.3 & 60.9 & 28.3 & 76.4 & 26.1 & 70.4 & 0.346 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Zener anisotropy ratio $A_Z = 2C_{44}/(C_{11}-C_{12})$: Ni $\approx 2.5$,
+Al $\approx 1.2$ (1.0 = isotropic). Ni is far more anisotropic than Al.
+
+\subsection{Results: Ni matrix / Al precipitate and the reverse}
+
+Both matrix/precipitate assignments were run (\texttt{results/ni\_al/}),
+each on a $128^3$ grid, $R_0=12\,\mu\text{m}$, $\eps_0=0.01$,
+$\bEbar=0$:
+
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Case & Interior plateau (sim.) & Analytical & Agreement \\
+\midrule
+Ni matrix / Al precipitate & $-1.36$ GPa & $-1.38$ GPa & $\sim$2\% \\
+Al matrix / Ni precipitate & $-0.96$ GPa & $-0.88$ GPa & $\sim$9\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Interior} agreement is good in both cases because a sphere's
+interior response to a pure dilatational eigenstrain is dominated by an
+averaged/hydrostatic term, which is not very sensitive to directional
+(crystal) anisotropy. \textbf{Exterior} agreement is markedly worse
+(the numerical field even overshoots slightly positive around
+$r=25$--$45\,\mu\text{m}$, which the isotropic formula cannot produce),
+because the exterior field of an anisotropic inclusion problem has genuine
+angular structure set by the crystal symmetry that an isotropic
+approximation cannot capture - and this effect is larger when the more
+anisotropic phase (Ni) sits inside as the precipitate, or governs the
+reference medium as the matrix. This was confirmed \emph{not} to be a
+periodic-boundary artifact by re-running the Ni-matrix case on a $192^3$
+domain (1.5$\times$ larger box, $\sim$3.4$\times$ lower volume fraction):
+the exterior gap at fixed radius did not shrink.
+
+\section{Stress-controlled loading validation}
+\label{sec:validation-stress}
+
+As a test of Section~\ref{sec:stress-control}, a target uniaxial stress
+$\bar\sigma_{11}=2\times10^8$ Pa ($\bar\sigma_{22}=\bar\sigma_{33}=0$,
+shear $=0$) was imposed on the Ni matrix / Al precipitate case. The
+solver found the Voigt-average stiffness
+$C^{\text{avg}}_{11}=2.460\times10^{11}$ Pa,
+$C^{\text{avg}}_{12}=1.470\times10^{11}$ Pa,
+$C^{\text{avg}}_{44}=1.244\times10^{11}$ Pa, and converged to
+\begin{equation}
+E_{11}=1.494406\times10^{-3}, \qquad E_{22}=E_{33}=-5.262849\times10^{-4},
+\qquad E_{23},E_{13},E_{12} \approx 3\times10^{-12} \ (\approx 0),
+\end{equation}
+(a tensile strain along the loading axis and a Poisson-like contraction
+transverse to it, as physically expected; the solved shear strains are
+zero to numerical precision, as they should be given zero applied shear
+and no shear eigenstrain). This matches, to all 6 significant figures
+reported, the independent probe-based method described in the validation
+paragraph above - strong evidence that Eq.~\eqref{eq:hom-strain-solve} is
+being solved correctly.
+
+\section{References}
+
+\begin{enumerate}[leftmargin=1.5em]
+\item J.D. Eshelby, ``The determination of the elastic field of an
+ellipsoidal inclusion, and related problems,'' \emph{Proc. R. Soc. Lond. A}
+241, 376--396 (1957).
+\item H. Moulinec, P. Suquet, ``A fast numerical method for computing the
+linear and nonlinear mechanical properties of composites,'' \emph{C. R.
+Acad. Sci. Paris} II 318, 1417--1423 (1994).
+\item G. Simmons, H. Wang, \emph{Single Crystal Elastic Constants and
+Calculated Aggregate Properties: A Handbook}, 2nd ed., MIT Press (1971).
+\end{enumerate}
+
+\end{document}

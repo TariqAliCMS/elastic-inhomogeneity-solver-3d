@@ -48,6 +48,16 @@ extern double Chet11, Chet12, Chet44;
 extern double epszero;
 extern double hom_strain_v[6];
 
+/*
+ * Target macroscopic (volume-average) stress, Voigt notation (Pa). If any
+ * of the normal components [0..2] are nonzero, elastic_solver() solves for
+ * the macroscopic strain that produces this average stress (via the
+ * homogenized stiffness of the microstructure) instead of using
+ * hom_strain_v[0..2] directly - see elastic_solver.c. Shear components
+ * [3..5] are currently read but not solved for; leave them at 0.
+ */
+extern double sigappl_v[6];
+
 /* displacement fields (current iterate / updated iterate) */
 extern fftw_complex *ux, *uy, *uz;
 extern fftw_complex *unewx, *unewy, *unewz;

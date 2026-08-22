@@ -34,6 +34,16 @@ static void compute_strain(fftw_complex *ux_k, fftw_complex *uy_k, fftw_complex 
     }
 }
 
+/* Local cubic stiffness at grid point l, interpolated by h(phi) between matrix and precipitate. */
+static inline void local_stiffness(int l, double *Ct11, double *Ct12, double *Ct44)
+{
+    double e_temp = phi[l];
+    double hphi = e_temp * e_temp * e_temp * (6.0 * e_temp * e_temp - 15.0 * e_temp + 10.0);
+    *Ct11 = Chom11 + Chet11 * (2.0 * hphi - 1.0);
+    *Ct12 = Chom12 + Chet12 * (2.0 * hphi - 1.0);
+    *Ct44 = Chom44 + Chet44 * (2.0 * hphi - 1.0);
+}
+
 /*
  * Polarization stress ts = C(phi):(eig - hom_strain) - Cin:strain, where
  * Cin = C(phi) - Chom is the local contrast against the reference medium.
@@ -43,27 +53,19 @@ static void compute_polarization_stress(fftw_complex *str_v0, fftw_complex *str_
                                          fftw_complex *str_v3, fftw_complex *str_v4, fftw_complex *str_v5)
 {
     int i, j, k, l;
-    double e_temp, hphi, Ct11, Ct12, Ct44, Cin11, Cin12, Cin44, eig11, eig22, eig33;
+    double Ct11, Ct12, Ct44, Cin11, Cin12, Cin44, eig11;
     double temp_v[6];
 
     for (i = 0; i < nx; i++) {
         for (j = 0; j < ny; j++) {
             for (k = 0; k < nz; k++) {
                 l = k + nz * (j + i * ny);
-                e_temp = phi[l];
-                hphi = e_temp * e_temp * e_temp * (6.0 * e_temp * e_temp - 15.0 * e_temp + 10.0);
-
-                Ct11 = Chom11 + Chet11 * (2.0 * hphi - 1.0);
-                Ct12 = Chom12 + Chet12 * (2.0 * hphi - 1.0);
-                Ct44 = Chom44 + Chet44 * (2.0 * hphi - 1.0);
-
+                local_stiffness(l, &Ct11, &Ct12, &Ct44);
                 Cin11 = Ct11 - Chom11;
                 Cin12 = Ct12 - Chom12;
                 Cin44 = Ct44 - Chom44;
 
-                eig11 = epszero * hphi;
-                eig22 = epszero * hphi;
-                eig33 = epszero * hphi;
+                eig11 = epszero * (phi[l] * phi[l] * phi[l] * (6.0 * phi[l] * phi[l] - 15.0 * phi[l] + 10.0));
 
                 temp_v[0] = str_v0[l][RE];
                 temp_v[1] = str_v1[l][RE];
@@ -73,16 +75,16 @@ static void compute_polarization_stress(fftw_complex *str_v0, fftw_complex *str_
                 temp_v[5] = str_v5[l][RE];
 
                 str_v0[l][RE] = Ct11 * (eig11 - hom_strain_v[0]) - Cin11 * temp_v[0]
-                              + Ct12 * (eig22 - hom_strain_v[1]) - Cin12 * temp_v[1]
-                              + Ct12 * (eig33 - hom_strain_v[2]) - Cin12 * temp_v[2];
+                              + Ct12 * (eig11 - hom_strain_v[1]) - Cin12 * temp_v[1]
+                              + Ct12 * (eig11 - hom_strain_v[2]) - Cin12 * temp_v[2];
 
                 str_v1[l][RE] = Ct12 * (eig11 - hom_strain_v[0]) - Cin12 * temp_v[0]
-                              + Ct11 * (eig22 - hom_strain_v[1]) - Cin11 * temp_v[1]
-                              + Ct12 * (eig33 - hom_strain_v[2]) - Cin12 * temp_v[2];
+                              + Ct11 * (eig11 - hom_strain_v[1]) - Cin11 * temp_v[1]
+                              + Ct12 * (eig11 - hom_strain_v[2]) - Cin12 * temp_v[2];
 
                 str_v2[l][RE] = Ct12 * (eig11 - hom_strain_v[0]) - Cin12 * temp_v[0]
-                              + Ct12 * (eig22 - hom_strain_v[1]) - Cin12 * temp_v[1]
-                              + Ct11 * (eig33 - hom_strain_v[2]) - Cin11 * temp_v[2];
+                              + Ct12 * (eig11 - hom_strain_v[1]) - Cin12 * temp_v[1]
+                              + Ct11 * (eig11 - hom_strain_v[2]) - Cin11 * temp_v[2];
 
                 str_v3[l][RE] = Ct44 * (-1.0 * hom_strain_v[3]) - Cin44 * temp_v[3];
                 str_v4[l][RE] = Ct44 * (-1.0 * hom_strain_v[4]) - Cin44 * temp_v[4];
@@ -215,20 +217,117 @@ static void normalize_field(fftw_complex *x, double scale)
 }
 
 /*
+ * Self-consistent macroscopic strain update for stress-controlled loading.
+ * At self-consistency, avg(sigma) must equal the target sigappl_v. Since
+ * sigma(x) = C(x):(hom_strain + eps~(x) - eig(x)) and hom_strain is a
+ * spatially uniform constant tensor,
+ *   avg(sigma) = avg(C(x)):hom_strain + avg(C(x):eps~(x)) - avg(C(x):eig(x))
+ *              = Cavg:hom_strain + avgpersts - avgeigsts
+ * exactly (no approximation - hom_strain factors out of the average by
+ * linearity), so setting avg(sigma) = sigappl_v and solving for
+ * hom_strain gives hom_strain = Cavg^-1 : (sigappl_v - avgpersts + avgeigsts).
+ * Cavg and avgeigsts depend only on the (fixed) precipitate shape and
+ * eigenstrain, so they are computed once by the caller; avgpersts depends
+ * on the current strain estimate str_v0..5 and must be recomputed and
+ * hom_strain_v re-solved every iteration, which is what makes this exact
+ * at convergence rather than a one-shot approximation.
+ */
+static void update_macroscopic_strain(fftw_complex *str_v0, fftw_complex *str_v1, fftw_complex *str_v2,
+                                       fftw_complex *str_v3, fftw_complex *str_v4, fftw_complex *str_v5,
+                                       double S11, double S12, double S44,
+                                       const double avgeig[3])
+{
+    int i, j, k, l;
+    double Ct11, Ct12, Ct44;
+    double avgpersts[6] = {0, 0, 0, 0, 0, 0};
+
+    for (i = 0; i < nx; i++) {
+        for (j = 0; j < ny; j++) {
+            for (k = 0; k < nz; k++) {
+                l = k + nz * (j + i * ny);
+                local_stiffness(l, &Ct11, &Ct12, &Ct44);
+                avgpersts[0] += Ct11 * str_v0[l][RE] + Ct12 * str_v1[l][RE] + Ct12 * str_v2[l][RE];
+                avgpersts[1] += Ct12 * str_v0[l][RE] + Ct11 * str_v1[l][RE] + Ct12 * str_v2[l][RE];
+                avgpersts[2] += Ct12 * str_v0[l][RE] + Ct12 * str_v1[l][RE] + Ct11 * str_v2[l][RE];
+                avgpersts[3] += Ct44 * str_v3[l][RE];
+                avgpersts[4] += Ct44 * str_v4[l][RE];
+                avgpersts[5] += Ct44 * str_v5[l][RE];
+            }
+        }
+    }
+    for (i = 0; i < 6; i++) avgpersts[i] *= sizescale;
+
+    hom_strain_v[0] = S11 * (sigappl_v[0] + avgeig[0] - avgpersts[0])
+                     + S12 * (sigappl_v[1] + avgeig[1] - avgpersts[1])
+                     + S12 * (sigappl_v[2] + avgeig[2] - avgpersts[2]);
+    hom_strain_v[1] = S12 * (sigappl_v[0] + avgeig[0] - avgpersts[0])
+                     + S11 * (sigappl_v[1] + avgeig[1] - avgpersts[1])
+                     + S12 * (sigappl_v[2] + avgeig[2] - avgpersts[2]);
+    hom_strain_v[2] = S12 * (sigappl_v[0] + avgeig[0] - avgpersts[0])
+                     + S12 * (sigappl_v[1] + avgeig[1] - avgpersts[1])
+                     + S11 * (sigappl_v[2] + avgeig[2] - avgpersts[2]);
+    hom_strain_v[3] = S44 * (sigappl_v[3] - avgpersts[3]);
+    hom_strain_v[4] = S44 * (sigappl_v[4] - avgpersts[4]);
+    hom_strain_v[5] = S44 * (sigappl_v[5] - avgpersts[5]);
+}
+
+/*
  * Solves the inhomogeneous elastic inclusion problem by the Moulinec-Suquet
  * FFT iterative scheme, starting from the homogeneous-medium displacement
  * guess (ux/uy/uz, set by init_displacement()). Iterates strain -> polarization
  * stress -> updated displacement until the displacement field converges,
  * then evaluates the Cauchy stress and writes a 1D slice through the
  * precipitate center to Sigma.txt.
+ *
+ * If any component of sigappl_v (target macroscopic/average stress) is
+ * nonzero, hom_strain_v is not used as given - it is instead solved for,
+ * self-consistently every iteration, so that the converged average stress
+ * matches sigappl_v (see update_macroscopic_strain()). Otherwise
+ * hom_strain_v is used directly as a prescribed macroscopic strain
+ * (strain-controlled loading, the original behavior).
  */
 void elastic_solver(void)
 {
     int i, j, k, l, iter = 1;
     int converged = 0;
     double disperror;
-    double *sigma_v[3];
+    double *sigma_v[6];
     FILE *fp;
+
+    int stress_controlled = 0;
+    for (i = 0; i < 6; i++)
+        if (sigappl_v[i] != 0.0) stress_controlled = 1;
+
+    double Cavg11 = 0, Cavg12 = 0, Cavg44 = 0, avgeig[3] = {0, 0, 0};
+    double S11 = 0, S12 = 0, S44 = 0;
+    if (stress_controlled) {
+        for (i = 0; i < nx; i++) {
+            for (j = 0; j < ny; j++) {
+                for (k = 0; k < nz; k++) {
+                    l = k + nz * (j + i * ny);
+                    double Ct11, Ct12, Ct44;
+                    local_stiffness(l, &Ct11, &Ct12, &Ct44);
+                    Cavg11 += Ct11; Cavg12 += Ct12; Cavg44 += Ct44;
+                    double eig11 = epszero * (phi[l] * phi[l] * phi[l] * (6.0 * phi[l] * phi[l] - 15.0 * phi[l] + 10.0));
+                    avgeig[0] += (Ct11 + 2.0 * Ct12) * eig11;
+                    avgeig[1] += (Ct11 + 2.0 * Ct12) * eig11;
+                    avgeig[2] += (Ct11 + 2.0 * Ct12) * eig11;
+                }
+            }
+        }
+        Cavg11 *= sizescale; Cavg12 *= sizescale; Cavg44 *= sizescale;
+        avgeig[0] *= sizescale; avgeig[1] *= sizescale; avgeig[2] *= sizescale;
+
+        /* cubic compliance: S11=(C11+C12)/((C11-C12)(C11+2C12)), S12=-C12/(...), S44=1/C44 */
+        double denom = Cavg11 * Cavg11 + Cavg11 * Cavg12 - 2.0 * Cavg12 * Cavg12;
+        S11 = (Cavg11 + Cavg12) / denom;
+        S12 = -Cavg12 / denom;
+        S44 = 1.0 / Cavg44;
+
+        printf("Stress-controlled loading requested (target stress %.3le %.3le %.3le %.3le %.3le %.3le Pa)\n",
+               sigappl_v[0], sigappl_v[1], sigappl_v[2], sigappl_v[3], sigappl_v[4], sigappl_v[5]);
+        printf("Homogenized (Voigt-average) stiffness: Cavg11=%le Cavg12=%le Cavg44=%le\n", Cavg11, Cavg12, Cavg44);
+    }
 
     str_v0 = fftw_malloc(sizeof(fftw_complex) * nx * ny * nz);
     str_v1 = fftw_malloc(sizeof(fftw_complex) * nx * ny * nz);
@@ -241,9 +340,7 @@ void elastic_solver(void)
     unewy = fftw_malloc(sizeof(fftw_complex) * nx * ny * nz);
     unewz = fftw_malloc(sizeof(fftw_complex) * nx * ny * nz);
 
-    sigma_v[0] = malloc(sizeof(double) * nx * ny * nz);
-    sigma_v[1] = malloc(sizeof(double) * nx * ny * nz);
-    sigma_v[2] = malloc(sizeof(double) * nx * ny * nz);
+    for (i = 0; i < 6; i++) sigma_v[i] = malloc(sizeof(double) * nx * ny * nz);
 
     fftw_execute_dft(p_up, ux, ux);
     fftw_execute_dft(p_up, uy, uy);
@@ -266,6 +363,9 @@ void elastic_solver(void)
     normalize_field(ux, sizescale); normalize_field(uy, sizescale); normalize_field(uz, sizescale);
 
     while (!converged) {
+        if (stress_controlled)
+            update_macroscopic_strain(str_v0, str_v1, str_v2, str_v3, str_v4, str_v5, S11, S12, S44, avgeig);
+
         compute_polarization_stress(str_v0, str_v1, str_v2, str_v3, str_v4, str_v5);
 
         fftw_execute_dft(p_up, str_v0, str_v0);
@@ -293,38 +393,41 @@ void elastic_solver(void)
         normalize_field(str_v3, sizescale); normalize_field(str_v4, sizescale); normalize_field(str_v5, sizescale);
 
         disperror = sqrt(squared_disp_diff(unewx, unewy, unewz, ux, uy, uz));
-        printf("iter=%d error=%le\n", iter, disperror);
 
         if (disperror < TOLERANCE) {
-            printf("Convergence achieved at iteration %d\n", iter);
+            printf("iter=%d error=%le -> converged\n", iter, disperror);
             converged = 1;
         }
         iter++;
         copy_disp(unewx, unewy, unewz, ux, uy, uz);
     }
 
+    if (stress_controlled)
+        printf("Self-consistent macroscopic strain: %.6le %.6le %.6le %.6le %.6le %.6le\n",
+               hom_strain_v[0], hom_strain_v[1], hom_strain_v[2],
+               hom_strain_v[3], hom_strain_v[4], hom_strain_v[5]);
+
     for (i = 0; i < nx; i++) {
         for (j = 0; j < ny; j++) {
             for (k = 0; k < nz; k++) {
                 l = k + nz * (j + i * ny);
-                double e_temp = phi[l];
-                double hphi = e_temp * e_temp * e_temp * (6.0 * e_temp * e_temp - 15.0 * e_temp + 10.0);
-                double eig11 = epszero * hphi;
-                double eig22 = eig11, eig33 = eig11;
-                double Ct11 = Chom11 + Chet11 * (2.0 * hphi - 1.0);
-                double Ct12 = Chom12 + Chet12 * (2.0 * hphi - 1.0);
+                double Ct11, Ct12, Ct44;
+                local_stiffness(l, &Ct11, &Ct12, &Ct44);
+                double eig11 = epszero * (phi[l] * phi[l] * phi[l] * (6.0 * phi[l] * phi[l] - 15.0 * phi[l] + 10.0));
 
                 sigma_v[0][l] = Ct11 * (str_v0[l][RE] + hom_strain_v[0] - eig11)
-                              + Ct12 * (str_v1[l][RE] + hom_strain_v[1] - eig22)
-                              + Ct12 * (str_v2[l][RE] + hom_strain_v[2] - eig33);
-
+                              + Ct12 * (str_v1[l][RE] + hom_strain_v[1] - eig11)
+                              + Ct12 * (str_v2[l][RE] + hom_strain_v[2] - eig11);
                 sigma_v[1][l] = Ct12 * (str_v0[l][RE] + hom_strain_v[0] - eig11)
-                              + Ct11 * (str_v1[l][RE] + hom_strain_v[1] - eig22)
-                              + Ct12 * (str_v2[l][RE] + hom_strain_v[2] - eig33);
-
+                              + Ct11 * (str_v1[l][RE] + hom_strain_v[1] - eig11)
+                              + Ct12 * (str_v2[l][RE] + hom_strain_v[2] - eig11);
                 sigma_v[2][l] = Ct12 * (str_v0[l][RE] + hom_strain_v[0] - eig11)
-                              + Ct12 * (str_v1[l][RE] + hom_strain_v[1] - eig22)
-                              + Ct11 * (str_v2[l][RE] + hom_strain_v[2] - eig33);
+                              + Ct12 * (str_v1[l][RE] + hom_strain_v[1] - eig11)
+                              + Ct11 * (str_v2[l][RE] + hom_strain_v[2] - eig11);
+                /* shear eigenstrain is always zero (pure dilatational misfit) */
+                sigma_v[3][l] = Ct44 * (str_v3[l][RE] + hom_strain_v[3]);
+                sigma_v[4][l] = Ct44 * (str_v4[l][RE] + hom_strain_v[4]);
+                sigma_v[5][l] = Ct44 * (str_v5[l][RE] + hom_strain_v[5]);
             }
         }
     }
@@ -332,12 +435,14 @@ void elastic_solver(void)
     fp = fopen("Sigma.txt", "w");
     for (j = 0; j < ny; j++) {
         l = nz / 2 + nz * (j + nx / 2 * ny);
-        fprintf(fp, "%d\t%lf\t%lf\t%lf\n", j, sigma_v[0][l], sigma_v[1][l], sigma_v[2][l]);
+        fprintf(fp, "%d\t%lf\t%lf\t%lf\t%lf\t%lf\t%lf\n", j,
+                sigma_v[0][l], sigma_v[1][l], sigma_v[2][l],
+                sigma_v[3][l], sigma_v[4][l], sigma_v[5][l]);
     }
     fclose(fp);
 
     fftw_free(str_v0); fftw_free(str_v1); fftw_free(str_v2);
     fftw_free(str_v3); fftw_free(str_v4); fftw_free(str_v5);
     fftw_free(unewx); fftw_free(unewy); fftw_free(unewz);
-    free(sigma_v[0]); free(sigma_v[1]); free(sigma_v[2]);
+    for (i = 0; i < 6; i++) free(sigma_v[i]);
 }

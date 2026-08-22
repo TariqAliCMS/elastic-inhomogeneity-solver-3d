@@ -35,6 +35,9 @@ void read_input(const char *fnin, const char *fnout)
     if (fscanf(fpin, "%s%le%s%le%s%le", param, &C11p, param, &C12p, param, &C44p));
     if (fscanf(fpin, "%s%le", param, &epszero));
     if (fscanf(fpin, "%s%le%le%le%le%le%le", param,
+               &sigappl_v[0], &sigappl_v[1], &sigappl_v[2],
+               &sigappl_v[3], &sigappl_v[4], &sigappl_v[5]));
+    if (fscanf(fpin, "%s%le%le%le%le%le%le", param,
                &hom_strain_v[0], &hom_strain_v[1], &hom_strain_v[2],
                &hom_strain_v[3], &hom_strain_v[4], &hom_strain_v[5]));
     if (fscanf(fpin, "%s%u", param, &fftw_flag));
@@ -50,9 +53,15 @@ void read_input(const char *fnin, const char *fnout)
     printf("C11m = %le, C12m = %le, C44m = %le  (matrix)\n", C11m, C12m, C44m);
     printf("C11p = %le, C12p = %le, C44p = %le  (precipitate)\n", C11p, C12p, C44p);
     printf("epszero (eigenstrain) = %le\n", epszero);
+    printf("Target applied macroscopic stress: %.3le %.3le %.3le %.3le %.3le %.3le\n",
+           sigappl_v[0], sigappl_v[1], sigappl_v[2],
+           sigappl_v[3], sigappl_v[4], sigappl_v[5]);
     printf("Applied homogeneous strain: %.3le %.3le %.3le %.3le %.3le %.3le\n",
            hom_strain_v[0], hom_strain_v[1], hom_strain_v[2],
            hom_strain_v[3], hom_strain_v[4], hom_strain_v[5]);
+    if (sigappl_v[0] != 0.0 || sigappl_v[1] != 0.0 || sigappl_v[2] != 0.0)
+        printf("-> normal applied stress is nonzero: solving for the macroscopic strain "
+               "that produces it (hom_strain_v[0..2] above will be overridden).\n");
     printf("fftw_flag = %u\n", fftw_flag);
 
     fprintf(fpout, "nx %d\nny %d\nnz %d\n", nx, ny, nz);
@@ -61,6 +70,9 @@ void read_input(const char *fnin, const char *fnout)
     fprintf(fpout, "C11m %le C12m %le C44m %le\n", C11m, C12m, C44m);
     fprintf(fpout, "C11p %le C12p %le C44p %le\n", C11p, C12p, C44p);
     fprintf(fpout, "epszero %le\n", epszero);
+    fprintf(fpout, "sigappl %le %le %le %le %le %le\n",
+            sigappl_v[0], sigappl_v[1], sigappl_v[2],
+            sigappl_v[3], sigappl_v[4], sigappl_v[5]);
     fprintf(fpout, "homstrain %le %le %le %le %le %le\n",
             hom_strain_v[0], hom_strain_v[1], hom_strain_v[2],
             hom_strain_v[3], hom_strain_v[4], hom_strain_v[5]);

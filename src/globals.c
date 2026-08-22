@@ -19,6 +19,7 @@ double Chet11, Chet12, Chet44;
 
 double epszero;
 double hom_strain_v[6];
+double sigappl_v[6];
 
 fftw_complex *ux, *uy, *uz;
 fftw_complex *unewx, *unewy, *unewz;
