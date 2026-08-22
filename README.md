@@ -69,9 +69,8 @@ config/
 docs/
   formulation.tex/.pdf   full physics/method writeup + code map + validation
 scripts/
-  plot_stress.py             plot one case: numerical vs. analytical
-  plot_stress_compare.py     overlay two cases
-  plot_gap_decomposition.py  overlay original/isotropic-equivalent runs
+  plot_stress.py          plot one case: numerical vs. analytical
+  plot_stress_compare.py  overlay two cases
 results/
   ni_al/                 the Ni/Al example (see below) and its plots
 makefile
@@ -116,11 +115,7 @@ isotropic):
 | Al-equivalent | 111.22 | 58.94  | 26.14 |
 
 Isotropic constants are used deliberately, so the numerical solver's
-material matches the assumption of the analytical comparison exactly. A
-real cubic material (e.g. real Ni) is anisotropic, which by itself causes
-a large, well-understood mismatch against an isotropic analytical
-formula - see [`results/ni_al/gap_decomposition/README.md`](results/ni_al/gap_decomposition/README.md)
-for that investigation.
+material matches the assumption of the analytical comparison exactly.
 
 Precipitate radius 24 μm, misfit strain 0.01, 128<sup>3</sup> grid.
 `results/ni_al/` has both matrix/precipitate assignments:
@@ -140,8 +135,7 @@ matrix resists the misfit more strongly than a softer one does. Both
 match their analytical prediction closely near and inside the
 precipitate; a small residual gap remains farther out, from the solver
 modeling a periodic array of precipitates rather than a single isolated
-one (see the gap-decomposition writeup linked above for a full
-characterization of that effect).
+one.
 
 To reproduce the other case (after `make`, as in Quick start):
 

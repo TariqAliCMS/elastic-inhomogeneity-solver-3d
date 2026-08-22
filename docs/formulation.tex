@@ -382,15 +382,6 @@ Al-equivalent & 111.22 & 58.94 & 26.14 & 76.4 & 26.1 & 70.4 & 0.346 \\
 \end{tabular}
 \end{center}
 
-The real, anisotropic single-crystal constants are Ni:
-$C_{11}{=}246.5, C_{12}{=}147.3, C_{44}{=}124.7$ GPa ($A_Z\approx2.5$) and
-Al: $C_{11}{=}107.3, C_{12}{=}60.9, C_{44}{=}28.3$ GPa ($A_Z\approx1.2$).
-Using them instead causes a large, well-understood mismatch against the
-isotropic formula below, driven by Ni's anisotropy - see
-\texttt{results/ni\_al/gap\_decomposition/README.md} for that
-investigation, which is why the isotropic-equivalent constants are used
-here instead.
-
 \subsection{Results}
 
 Both matrix/precipitate assignments, $128^3$ grid, $R_0=24\,\mu\text{m}$
@@ -412,8 +403,7 @@ small residual gap grows farther from the precipitate; this comes from
 the solver modeling a periodic array of precipitates (required by the
 Fourier method) rather than a single isolated one, which the analytical
 formula assumes - re-running on a larger domain (lower volume fraction)
-shrinks this gap substantially (see
-\texttt{results/ni\_al/gap\_decomposition/README.md}).
+shrinks this gap substantially.
 
 \section{Stress-controlled loading validation}
 \label{sec:validation-stress}
@@ -450,9 +440,6 @@ linear and nonlinear mechanical properties of composites,'' \emph{C. R.
 Acad. Sci. Paris} II 318, 1417--1423 (1994).
 \item G. Simmons, H. Wang, \emph{Single Crystal Elastic Constants and
 Calculated Aggregate Properties: A Handbook}, 2nd ed., MIT Press (1971).
-\item Lord Rayleigh, ``On the influence of obstacles arranged in
-rectangular order upon the properties of a medium,'' \emph{Phil. Mag.}
-34, 481--502 (1892).
 \end{enumerate}
 
 \end{document}
