@@ -14,6 +14,31 @@ This repository originally also contained an unfinished phase-field
 That code was never wired into the compiled binary, so it has been
 removed; what remains is only the elastic-inhomogeneity solver.
 
+## Quick start
+
+```
+sudo apt install libfftw3-dev   # one-time, if not already installed
+make                             # build
+./elastic_solver                 # run - uses config/input_params.txt
+```
+
+That's it - this writes `Sigma.txt` (the stress profile through the
+precipitate center) in the current directory. To also plot it against
+the analytical solution:
+
+```
+cd results/ni_al/ni_matrix_al_precipitate
+gcc analytical.c -lm -o analytical && ./analytical && rm analytical
+cp ../../../Sigma.txt .
+python3 ../../../scripts/plot_stress.py Sigma.txt ana_stress.txt 1.0e-6 "" "Ni matrix / Al precipitate"
+```
+
+This writes `S11.png` and `S22.png` in that folder, each comparing the
+solver's result against the analytical curve. See
+[Example: Ni / Al precipitate pair](#example-ni--al-precipitate-pair)
+below for what these mean, and further down for how to change the
+material, precipitate size, or loading.
+
 ## How it works
 
 - A precipitate is a sphere of radius `R0`, represented by a smooth
@@ -52,29 +77,17 @@ results/
 makefile
 ```
 
-## Building
+## Configuring a run
 
-Requires `gcc`, `libfftw3-dev`, and OpenMP (on Debian/Ubuntu:
-`sudo apt install libfftw3-dev`).
+`./elastic_solver` takes optional arguments,
+`./elastic_solver [input_params_file] [output_params_file]`, defaulting
+to `config/input_params.txt` / `output_params.txt`. Its output,
+`Sigma.txt`, has columns `j  sigma11  sigma22  sigma33  sigma23  sigma13  sigma12`.
 
-```
-make
-```
-
-produces the `elastic_solver` binary.
-
-## Running
-
-```
-./elastic_solver [input_params_file] [output_params_file]
-```
-
-Defaults to `config/input_params.txt` / `output_params.txt`. Writes
-`Sigma.txt`: a 1D slice of stress through the precipitate center, columns
-`j  sigma11  sigma22  sigma33  sigma23  sigma13  sigma12`.
-
-`input_params.txt` is a fixed-order parameter file - the label words are
-for readability only, the parser reads by position:
+To run a different case, copy `config/input_params.txt`, edit it, and
+pass the new path as the first argument. It's a fixed-order parameter
+file - the label words are for readability only, the parser reads by
+position, so don't add, remove, or reorder lines:
 
 ```
 nx ny nz        grid size
@@ -130,15 +143,14 @@ modeling a periodic array of precipitates rather than a single isolated
 one (see the gap-decomposition writeup linked above for a full
 characterization of that effect).
 
-To reproduce one case:
+To reproduce the other case (after `make`, as in Quick start):
 
 ```
-make
-./elastic_solver results/ni_al/<case>/input_params.txt results/ni_al/<case>/output_params.txt
-cd results/ni_al/<case>
+./elastic_solver results/ni_al/al_matrix_ni_precipitate/input_params.txt results/ni_al/al_matrix_ni_precipitate/output_params.txt
+cd results/ni_al/al_matrix_ni_precipitate
 gcc analytical.c -lm -o analytical && ./analytical && rm analytical
 cp ../../../Sigma.txt .
-python3 ../../../scripts/plot_stress.py Sigma.txt ana_stress.txt 1.0e-6 "" "<case label>"
+python3 ../../../scripts/plot_stress.py Sigma.txt ana_stress.txt 1.0e-6 "" "Al matrix / Ni precipitate"
 ```
 
 To overlay both cases (`results/ni_al/S11_compare.png` / `S22_compare.png`):
