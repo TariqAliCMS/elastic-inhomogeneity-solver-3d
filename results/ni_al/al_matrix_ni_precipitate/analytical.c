@@ -3,15 +3,20 @@
 
 /*
  * Closed-form (isotropic) Eshelby solution for a spherical precipitate with
- * a dilatational eigenstrain, embedded in an infinite matrix: Al matrix
- * (alpha), Ni precipitate (beta) - the reverse of
+ * a dilatational eigenstrain, embedded in an infinite matrix: Al-equivalent
+ * matrix (alpha), Ni-equivalent precipitate (beta) - the reverse of
  * results/ni_al/ni_matrix_al_precipitate/analytical.c, same closed form
- * with alpha/beta swapped. Isotropic E/nu/K/mu are the Voigt-Reuss-Hill
- * average of the single-crystal cubic elastic constants used by the
- * numerical solver (Simmons & Wang, "Single Crystal Elastic Constants and
- * Calculated Aggregate Properties", 1971):
- *   Al: C11=107.3 GPa, C12=60.9  GPa, C44=28.3  GPa
- *   Ni: C11=246.5 GPa, C12=147.3 GPa, C44=124.7 GPa
+ * with alpha/beta swapped.
+ *
+ * The numerical solver uses ISOTROPIC-EQUIVALENT cubic constants here, not
+ * the real Ni/Al single-crystal constants: same bulk/shear modulus (K, G)
+ * as the Voigt-Reuss-Hill average of the real Ni/Al constants (Simmons &
+ * Wang, 1971), but with C44 set to exactly (C11-C12)/2 so the Zener
+ * anisotropy ratio is exactly 1 (perfectly isotropic) - see
+ * results/ni_al/gap_decomposition/ for the real, anisotropic constants and
+ * how much anisotropy alone accounts for the (now largely closed) gap.
+ * E/nu/K/mu below are unchanged from the real Ni/Al Hill average, since
+ * that average is exactly what the isotropic-equivalent constants target.
  */
 int main() {
     double V_alpha = 0.346;    // Al matrix Poisson ratio (Hill average)
@@ -27,10 +32,10 @@ int main() {
     double K_alpha = 76.37e09;   // Al matrix bulk modulus (exact for cubic symmetry)
     double K_beta  = 180.37e09;  // Ni precipitate bulk modulus (exact for cubic symmetry)
 
-    printf("meu_alpha (Al): %lf\n", meu_alpha);
-    printf("meu_beta  (Ni): %lf\n", meu_beta);
-    printf("K_alpha   (Al): %lf\n", K_alpha);
-    printf("K_beta    (Ni): %lf\n", K_beta);
+    printf("meu_alpha (Al-equiv): %lf\n", meu_alpha);
+    printf("meu_beta  (Ni-equiv): %lf\n", meu_beta);
+    printf("K_alpha   (Al-equiv): %lf\n", K_alpha);
+    printf("K_beta    (Ni-equiv): %lf\n", K_beta);
 
     int MN = 64;
     double NL1 = 1.0e-6;

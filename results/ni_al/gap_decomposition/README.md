@@ -1,10 +1,13 @@
 # Gap decomposition: anisotropy vs. periodic-array effect
 
-The main `results/ni_al/{ni_matrix_al_precipitate,al_matrix_ni_precipitate}`
-cases show a persistent gap between the FFT solver and the isotropic
-Eshelby analytical solution, worse far from the precipitate than near it.
-This investigation isolates *why*, with controlled experiments rather than
-inference by elimination.
+`results/ni_al/{ni_matrix_al_precipitate,al_matrix_ni_precipitate}`
+originally used the real, anisotropic Ni/Al single-crystal elastic
+constants, and showed a persistent gap against the isotropic Eshelby
+analytical solution, worse far from the precipitate than near it. This
+investigation isolates *why*, with controlled experiments rather than
+inference by elimination - and the result (anisotropy is the dominant
+cause) is why those two folders now use the isotropic-equivalent
+constants derived here as their main example instead.
 
 ## Method
 
@@ -21,11 +24,17 @@ C44 = G
 ```
 
 This isotropic-equivalent material was then run twice: once at the same
-volume fraction as the original case (`isotropic_vf2.8pct/`, 128^3 grid,
-R0=24um), and once on a larger domain (`isotropic_vf0.98pct/`, 192^3 grid,
-same R0, so a lower volume fraction) to separate a periodic-array/volume-
-fraction effect from the anisotropy effect. Everything else (grid,
-`ppt_size`, `epszero`, interface width) is unchanged from the main case.
+volume fraction as the original (real-constants) case
+(`isotropic_vf2.8pct/`, 128^3 grid, R0=24um), and once on a larger domain
+(`isotropic_vf0.98pct/`, 192^3 grid, same R0, so a lower volume fraction)
+to separate a periodic-array/volume-fraction effect from the anisotropy
+effect. Everything else (grid, `ppt_size`, `epszero`, interface width) is
+unchanged. The run with the real, anisotropic Ni/Al constants (what
+`results/ni_al/{ni,al}_matrix_*` used before the main example switched to
+the isotropic-equivalent constants) is preserved here as
+`original_anisotropic/`, so this comparison stays reproducible even
+though the main example folders now contain the isotropic-equivalent
+run instead.
 
 ## Result
 
@@ -66,10 +75,10 @@ its own when anisotropy is weak (Al matrix) or removed entirely.
 cd results/ni_al/gap_decomposition
 python3 ../../../scripts/plot_gap_decomposition.py \
     "Ni matrix / Al precipitate" \
-    ../ni_matrix_al_precipitate/Sigma.txt \
+    ni_matrix/original_anisotropic/Sigma.txt \
     ni_matrix/isotropic_vf2.8pct/Sigma.txt \
     ni_matrix/isotropic_vf0.98pct/Sigma.txt \
-    ../ni_matrix_al_precipitate/ana_stress.txt \
+    ni_matrix/original_anisotropic/ana_stress.txt \
     1.0e-6 ""
 ```
 

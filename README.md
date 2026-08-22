@@ -116,17 +116,32 @@ fftw_flag             0=ESTIMATE 1=MEASURE 2=PATIENT 3=EXHAUSTIVE
 
 ## Example: Ni / Al superalloy pair, both ways round
 
-`config/input_params.txt` ships configured for a nickel matrix with an
-aluminum precipitate, using single-crystal cubic elastic constants
+`config/input_params.txt` ships configured for a nickel-equivalent matrix
+with an aluminum-equivalent precipitate, using **isotropic-equivalent**
+cubic elastic constants - the same bulk/shear modulus (`K`, `G`) as the
+Voigt-Reuss-Hill average of the real Ni/Al single-crystal constants
 (Simmons & Wang, *Single Crystal Elastic Constants and Calculated
-Aggregate Properties*, 1971):
+Aggregate Properties*, 1971), but with `C44` set to exactly
+`(C11-C12)/2` so the Zener anisotropy ratio is exactly 1 (perfectly
+isotropic):
 
 | | C11 (GPa) | C12 (GPa) | C44 (GPa) |
 |---|---|---|---|
-| Ni | 246.5 | 147.3 | 124.7 |
-| Al | 107.3 | 60.9  | 28.3  |
+| Ni-equivalent | 295.25 | 122.93 | 86.16 |
+| Al-equivalent | 111.22 | 58.94  | 26.14 |
 
-with a precipitate radius of 24 μm and a misfit strain of 0.01, on a
+This is a deliberate choice, not the real Ni/Al single-crystal constants
+(`C11=246.5, C12=147.3, C44=124.7` for Ni; `C11=107.3, C12=60.9, C44=28.3`
+for Al) - using the isotropic-equivalent constants makes the numerical
+solver's material match the isotropic Eshelby analytical comparison's
+assumption *exactly*, rather than approximately. An earlier version of
+this example used the real, anisotropic constants directly; that
+comparison showed a large exterior gap, which the investigation in
+`results/ni_al/gap_decomposition/` traced specifically to Ni's cubic
+anisotropy (see below) rather than any bug or numerical artifact - hence
+switching the main example to the isotropic-equivalent constants here.
+
+With a precipitate radius of 24 μm and a misfit strain of 0.01, on a
 128<sup>3</sup> grid (volume fraction ~2.8%). `results/ni_al/` holds two runs of this pair with the
 matrix/precipitate roles swapped, both checked against the same isotropic
 Eshelby closed form (`analytical.c` in each folder, alpha=matrix,
@@ -162,33 +177,39 @@ python3 ../../scripts/plot_stress_compare.py \
 
 **Result:** for the same 1% eigenstrain, the stress plateau inside the
 precipitate is much deeper when the *stiffer* phase is the matrix -
-Ni matrix/Al precipitate reaches about -1.39 GPa, vs. about -0.97 GPa for
-Al matrix/Ni precipitate - because a stiffer surrounding matrix resists
-the misfit more strongly than a softer one does. The interior plateau
-matches its isotropic-Eshelby analytical prediction to ~1% for the Ni
-matrix case but ~11% for the Al matrix case, and the Al-matrix case also
-shows visibly more grid ringing in the plateau. Both are consistent with
-the same underlying cause: Ni is a much more anisotropic cubic crystal
-than Al (Zener ratio `A = 2*C44/(C11-C12)`: Ni ~= 2.5, Al ~= 1.2), so
-whichever run puts Ni's strongly directional elastic response in play
-deviates further from the isotropic approximation and is more sensitive
-to how the sphere is discretized on the grid.
+Ni-equiv matrix/Al-equiv precipitate reaches about -1.41 GPa, vs. about
+-0.98 GPa for Al-equiv matrix/Ni-equiv precipitate - because a stiffer
+surrounding matrix resists the misfit more strongly than a softer one
+does. The interior plateau matches its isotropic-Eshelby analytical
+prediction to ~2.3% for the Ni-equiv matrix case and ~12.4% for the
+Al-equiv matrix case.
 
-Outside the precipitate, the two cases behave very differently, and this
-is the more interesting result: the **Al-matrix/Ni-precipitate** curve
-tracks its analytical prediction closely almost all the way to the domain
-edge, while the **Ni-matrix/Al-precipitate** curve diverges substantially
-past the interface (even overshooting slightly positive around
-r=32-45 um, which the isotropic formula cannot produce). Since the
-exterior field is governed mainly by the *matrix* (the precipitate's
-influence there is a comparatively weak, localized perturbation), and
-Al is nearly isotropic (`A ~= 1.2`) while Ni is strongly anisotropic
-(`A ~= 2.5`), this is exactly what the anisotropy argument below predicts:
-**the far-field agreement is set by which phase is the matrix, not which
-one carries the misfit.**
+**These interior percentages are not obviously better than the real,
+anisotropic Ni/Al constants gave (~1.1% and ~11%, respectively) - at this
+volume fraction (2.8%), that's expected, not a sign the switch to
+isotropic constants failed.** `results/ni_al/gap_decomposition/` shows
+the interior mismatch at this volume fraction is dominated by a periodic-
+array effect that exists regardless of anisotropy (the FFT solver solves
+a periodic array of precipitates, not a truly isolated one, and the two
+have different exact interior stress even for isotropic material); with
+the real anisotropic constants, that effect happened to partly cancel a
+separate, unrelated anisotropy-driven interior error, coincidentally
+producing a better-looking number without indicating better physics. What
+*is* unambiguously improved by switching to isotropic constants is the
+**exterior/far-field behavior**: with the real Ni constants, the
+Ni-matrix/Al-precipitate case overshot slightly *positive* around
+r=32-45 um outside the precipitate - something the isotropic analytical
+formula can never produce - and that overshoot is now completely gone in
+both cases (see `S22.png` in each folder). The residual interior gap
+shrinks to ~0.3% for the Ni-equiv matrix case if the domain is enlarged to
+lower the volume fraction (`results/ni_al/gap_decomposition/ni_matrix/isotropic_vf0.98pct/`),
+confirming it really is a volume-fraction effect rather than a limitation
+of the isotropic-equivalent approach itself.
 
-Several checks ruled out numerical/discretization artifacts as the cause
-of the exterior gap:
+The checks below (run against the real, anisotropic Ni/Al constants, when
+that was still the main example) are what identified anisotropy as the
+cause of the exterior gap in the first place, and motivated switching the
+main example to isotropic-equivalent constants:
 
 - Rerunning the Ni-matrix case on a 192^3 domain (1.5x larger box,
   ~3.4x lower volume fraction): if this were a periodic-boundary/finite-
