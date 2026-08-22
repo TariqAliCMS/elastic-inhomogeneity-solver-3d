@@ -10,8 +10,9 @@
  * Constants and Calculated Aggregate Properties", 1971):
  *   Ni: C11=246.5 GPa, C12=147.3 GPa, C44=124.7 GPa
  *   Al: C11=107.3 GPa, C12=60.9  GPa, C44=28.3  GPa
- * Matches the same closed form used by the other analytical_*.c files in
- * this repo (see results/<element>/{hard,soft}/).
+ * Case: Ni matrix / Al precipitate (compare against
+ * results/ni_al/al_matrix_ni_precipitate/analytical.c, which is the same
+ * closed form with alpha/beta swapped).
  */
 int main() {
     double V_alpha = 0.294;    // Ni matrix Poisson ratio (Hill average)
@@ -51,7 +52,7 @@ int main() {
         }
     }
 
-    FILE *fp = fopen("ana_ni_al.txt", "w");
+    FILE *fp = fopen("ana_stress.txt", "w");
     for (int i = 0; i < MN; i++) {
         fprintf(fp, "%d\t%d\t%le\t%le\n", -i, i, Sigma11[i], Sigma22[i]);
     }

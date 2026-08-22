@@ -2,8 +2,9 @@
 *.o
 elastic_solver
 
-# regenerated run outputs (not source - regenerate by running the solver)
-disp.txt
-init.txt
-Sigma.txt
-output_params.txt
+# regenerated run outputs at repo root (not source - regenerate by running
+# the solver; archived copies under results/ are intentionally tracked)
+/disp.txt
+/init.txt
+/Sigma.txt
+/output_params.txt

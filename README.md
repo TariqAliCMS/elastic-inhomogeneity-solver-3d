@@ -27,8 +27,8 @@ What remains is exactly the elastic-inhomogeneity solver path.
   contrast (`Chet = 0.5*(precipitate - matrix)`) drives a polarization
   stress that is iterated to self-consistency (displacement converges to
   `TOLERANCE = 1e-15`).
-- `results/*/analytical_*.c` are standalone reference implementations of
-  the classical isotropic Eshelby solution for a sphere with a
+- `results/ni_al/*/analytical.c` are standalone reference implementations
+  of the classical isotropic Eshelby solution for a sphere with a
   dilatational eigenstrain, used to sanity-check the numerical solver.
 
 ## Repository layout
@@ -44,9 +44,13 @@ src/                    solver source
 config/
   input_params.txt      run parameters (grid, elastic constants, misfit strain...)
 scripts/
-  plot_stress.py         plots numerical vs. analytical stress profile (S11/S22 PNGs)
+  plot_stress.py          plots one case: numerical vs. analytical (S11/S22 PNGs)
+  plot_stress_compare.py  overlays two cases on the same axes
 results/
-  <element(s)>/<hard|soft>/   archived runs: analytical_*.c, ana_*.txt, Sigma.txt, S11.png, S22.png
+  ni_al/ni_matrix_al_precipitate/  Ni matrix, Al precipitate: input_params.txt,
+                                    analytical.c, Sigma.txt, ana_stress.txt, S11/S22.png
+  ni_al/al_matrix_ni_precipitate/  same, with matrix/precipitate swapped
+  ni_al/S11_compare.png, S22_compare.png   both cases overlaid
 makefile
 ```
 
@@ -87,7 +91,7 @@ homstrain             applied homogeneous strain, 6 Voigt components
 fftw_flag             0=ESTIMATE 1=MEASURE 2=PATIENT 3=EXHAUSTIVE
 ```
 
-## Example: Ni matrix / Al precipitate
+## Example: Ni / Al superalloy pair, both ways round
 
 `config/input_params.txt` ships configured for a nickel matrix with an
 aluminum precipitate, using single-crystal cubic elastic constants
@@ -96,58 +100,77 @@ Aggregate Properties*, 1971):
 
 | | C11 (GPa) | C12 (GPa) | C44 (GPa) |
 |---|---|---|---|
-| Ni (matrix)      | 246.5 | 147.3 | 124.7 |
-| Al (precipitate) | 107.3 | 60.9  | 28.3  |
+| Ni | 246.5 | 147.3 | 124.7 |
+| Al | 107.3 | 60.9  | 28.3  |
 
 with a precipitate radius of 12 μm and a misfit strain of 0.01, on a
-128<sup>3</sup> grid.
+128<sup>3</sup> grid. `results/ni_al/` holds two runs of this pair with the
+matrix/precipitate roles swapped, both checked against the same isotropic
+Eshelby closed form (`analytical.c` in each folder, alpha=matrix,
+beta=precipitate):
 
-To reproduce the comparison plots:
+- `results/ni_al/ni_matrix_al_precipitate/` - Ni matrix, Al precipitate
+- `results/ni_al/al_matrix_ni_precipitate/` - Al matrix, Ni precipitate
+
+Each folder is self-contained: `input_params.txt` (solver config),
+`analytical.c` (the matching isotropic reference calculation),
+`Sigma.txt`/`ana_stress.txt` (numerical/analytical output) and `S11.png`/
+`S22.png` (comparison plots). To reproduce one:
 
 ```
 make
-./elastic_solver
-cd results/ni_al
-gcc analytical_ni_al.c -lm -o analytical_ni_al && ./analytical_ni_al
-cp ../../Sigma.txt .
-python3 ../../scripts/plot_stress.py Sigma.txt ana_ni_al.txt 1.0e-6 ""
+./elastic_solver results/ni_al/<case>/input_params.txt results/ni_al/<case>/output_params.txt
+cd results/ni_al/<case>
+gcc analytical.c -lm -o analytical && ./analytical && rm analytical
+cp ../../../Sigma.txt .
+python3 ../../../scripts/plot_stress.py Sigma.txt ana_stress.txt 1.0e-6 "" "<case label>"
 ```
 
-This writes `S11.png` / `S22.png` in `results/ni_al/`, overlaying the FFT
-solver's stress profile with the isotropic Eshelby analytical solution
-(matrix/precipitate isotropic `E`/`nu` taken as the Voigt-Reuss-Hill
-average of the cubic constants above). The plateau stress inside the
-precipitate agrees with the analytical solution to within ~2%.
+`scripts/plot_stress_compare.py` overlays both cases on the same axes
+(`results/ni_al/S11_compare.png` / `S22_compare.png`):
 
-Outside the precipitate the two curves diverge more substantially (the
-numerical curve even overshoots slightly positive around r=25-45 um,
-something the isotropic formula cannot produce). Two effects contribute:
+```
+cd results/ni_al
+python3 ../../scripts/plot_stress_compare.py \
+    ni_matrix_al_precipitate "Ni matrix / Al precipitate" \
+    al_matrix_ni_precipitate "Al matrix / Ni precipitate" \
+    1.0e-6 ""
+```
+
+**Result:** for the same 1% eigenstrain, the stress plateau inside the
+precipitate is much deeper when the *stiffer* phase is the matrix -
+Ni matrix/Al precipitate reaches about -1.38 GPa, vs. about -0.95 GPa for
+Al matrix/Ni precipitate - because a stiffer surrounding matrix resists
+the misfit more strongly than a softer one does. The interior plateau
+matches its isotropic-Eshelby analytical prediction to ~2% for the Ni
+matrix case but only ~9% for the Al matrix case, and the Al-matrix case
+also shows visibly more grid ringing in the plateau (~3x the numerical
+scatter). Both are consistent with the same underlying cause: Ni is a
+much more anisotropic cubic crystal than Al (Zener ratio
+`A = 2*C44/(C11-C12)`: Ni ~= 2.5, Al ~= 1.2), so whichever run puts Ni's
+strongly directional elastic response in play deviates further from the
+isotropic approximation and is more sensitive to how the sphere is
+discretized on the grid.
+
+Outside the precipitate both cases diverge more substantially from their
+analytical curves (the numerical curve even overshoots slightly positive
+around r=25-45 um in the Ni-matrix case, something the isotropic formula
+cannot produce). Two effects contribute:
 
 - Near the interface (r ~ 14-16 um): the analytical model assumes a sharp
   phase boundary, while the numerical solver uses a smooth diffuse
   interface (~3 grid points wide), which smooths/delays the transition.
 - Farther out: this is the dominant effect. The analytical formula
   assumes an *isotropic* matrix, but Ni is a strongly anisotropic cubic
-  crystal (Zener ratio `A = 2*C44/(C11-C12) ~= 2.5`; the solver's actual
-  reference medium, averaged over matrix and precipitate, is still
-  `A ~= 2.1`). For an anisotropic matrix the exterior field around a
-  dilating inclusion is not a simple monotonic 1/r^3 decay in every
-  direction - it has an angular dependence set by the crystal symmetry,
-  and the profile here is sliced along a single `<100>`-type grid axis.
-  This was confirmed empirically by rerunning the same case on a 192^3
-  domain (1.5x larger box, ~3.4x lower volume fraction): if this were a
-  periodic-boundary/finite-domain artifact, the gap at a fixed radius
-  should have shrunk; it did not change appreciably, ruling that out.
-  The interior plateau still agrees well because a sphere's *interior*
-  field under pure dilatational eigenstrain is dominated by an
-  averaged/hydrostatic response that is far less sensitive to directional
-  anisotropy than the exterior field is.
-
-## Other archived cases
-
-`results/<element>/<hard|soft>/` holds earlier validation runs against a
-generic isotropic reference phase, for Al, Cu, Ge, Co, Hf and Pt
-(`hard` = element is the matrix and the reference phase is the
-precipitate; `soft` = the reverse). Some of these (co, hf, pt) include a
-full archived numerical run (`Sigma.txt`, `S11.png`, `S22.png`); al/cu/ge
-only have the analytical reference calculation, no archived numerical run.
+  crystal (see ratio above). For an anisotropic matrix the exterior field
+  around a dilating inclusion is not a simple monotonic 1/r^3 decay in
+  every direction - it has an angular dependence set by the crystal
+  symmetry, and the profile here is sliced along a single `<100>`-type
+  grid axis. This was confirmed empirically by rerunning the Ni-matrix
+  case on a 192^3 domain (1.5x larger box, ~3.4x lower volume fraction):
+  if this were a periodic-boundary/finite-domain artifact, the gap at a
+  fixed radius should have shrunk; it did not change appreciably, ruling
+  that out. The interior plateau still agrees well in both cases because
+  a sphere's *interior* field under pure dilatational eigenstrain is
+  dominated by an averaged/hydrostatic response that is far less
+  sensitive to directional anisotropy than the exterior field is.
