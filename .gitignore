@@ -1,0 +1,9 @@
+# build artifacts
+*.o
+elastic_solver
+
+# regenerated run outputs (not source - regenerate by running the solver)
+disp.txt
+init.txt
+Sigma.txt
+output_params.txt
