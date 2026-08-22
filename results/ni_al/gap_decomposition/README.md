@@ -1,13 +1,13 @@
-# Gap decomposition: anisotropy vs. periodic-array effect
+# Why the main example uses isotropic constants
 
-`results/ni_al/{ni_matrix_al_precipitate,al_matrix_ni_precipitate}`
-originally used the real, anisotropic Ni/Al single-crystal elastic
-constants, and showed a persistent gap against the isotropic Eshelby
-analytical solution, worse far from the precipitate than near it. This
-investigation isolates *why*, with controlled experiments rather than
-inference by elimination - and the result (anisotropy is the dominant
-cause) is why those two folders now use the isotropic-equivalent
-constants derived here as their main example instead.
+Using the real, anisotropic Ni/Al single-crystal elastic constants
+produces a persistent gap against the isotropic Eshelby analytical
+solution, worse far from the precipitate than near it. This investigation
+finds the cause with controlled experiments, not just elimination:
+**cubic anisotropy**, not a bug or a numerical artifact. That's why
+`results/ni_al/{ni_matrix_al_precipitate,al_matrix_ni_precipitate}` use
+isotropic-equivalent constants (derived below) as the main example
+instead.
 
 ## Method
 

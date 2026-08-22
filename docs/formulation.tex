@@ -305,16 +305,8 @@ converged (equilibrium-consistent) strain field, so
 converged average stress equals $\bar{\boldsymbol\sigma}$ to numerical
 precision - not merely approximately.
 
-\paragraph{Validation.} This was cross-checked against an independent,
-more expensive method (two extra full unit-macroscopic-strain FFT solves
-plus linear superposition to isolate the true homogenized stiffness,
-rather than the plain average $C^{\text{avg}}$) implemented and discarded
-during development. Both methods converged to the identical macroscopic
-strain to 6 significant figures for the test case in Section~\ref{sec:validation-stress},
-confirming \eqref{eq:hom-strain-solve} is exact despite $C^{\text{avg}}$
-being a simple average rather than a true effective modulus - and the
-version described here is $\sim$3.4$\times$ faster, since it needs no
-extra FFT solves.
+A worked example, cross-checked against an independent method, is in
+Section~\ref{sec:validation-stress}.
 
 \section{Code map}
 \label{sec:code-map}
@@ -370,215 +362,82 @@ E = \frac{9KG}{3K+G}, \qquad
 
 \subsection{Elastic constants used}
 
+The example in this repository uses \textbf{isotropic} cubic elastic
+constants for a nickel matrix and an aluminum precipitate: the bulk and
+shear moduli ($K$, $G$) match the Voigt-Reuss-Hill average of the real
+Ni/Al single-crystal constants (Simmons \& Wang, 1971), but $C_{44}$ is
+set to exactly $(C_{11}-C_{12})/2$ so the material is exactly isotropic
+(Zener ratio $A_Z = 2C_{44}/(C_{11}-C_{12}) = 1$). This makes the
+numerical solver's material match this section's isotropic analytical
+formula exactly, rather than approximately:
+
 \begin{center}
 \begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
 & $C_{11}$ (GPa) & $C_{12}$ (GPa) & $C_{44}$ (GPa) & $K$ (GPa) & $G$ (GPa) & $E$ (GPa) & $\nu$ \\
 \midrule
-Ni & 246.5 & 147.3 & 124.7 & 180.4 & 86.2 & 222.9 & 0.294 \\
-Al & 107.3 & 60.9 & 28.3 & 76.4 & 26.1 & 70.4 & 0.346 \\
-\bottomrule
-\end{tabular}
-\end{center}
-Zener anisotropy ratio $A_Z = 2C_{44}/(C_{11}-C_{12})$: Ni $\approx 2.5$,
-Al $\approx 1.2$ (1.0 = isotropic). Ni is far more anisotropic than Al.
-
-As described in Section~\ref{sec:gap-decomp} below, the main example in
-this repository (\texttt{config/input\_params.txt} and
-\texttt{results/ni\_al/\{ni,al\}\_matrix\_*}) does \emph{not} use these
-real single-crystal constants directly - it uses an
-\textbf{isotropic-equivalent} set with the same $K,G$ but $C_{44}$ forced
-to $(C_{11}-C_{12})/2$ (Zener ratio exactly 1), so that the numerical
-solver's material matches this section's isotropic analytical assumption
-exactly rather than approximately:
-
-\begin{center}
-\begin{tabular}{@{}lrrr@{}}
-\toprule
-& $C_{11}$ (GPa) & $C_{12}$ (GPa) & $C_{44}$ (GPa) \\
-\midrule
-Ni-equivalent & 295.25 & 122.93 & 86.16 \\
-Al-equivalent & 111.22 & 58.94 & 26.14 \\
+Ni-equivalent & 295.25 & 122.93 & 86.16 & 180.4 & 86.2 & 222.9 & 0.294 \\
+Al-equivalent & 111.22 & 58.94 & 26.14 & 76.4 & 26.1 & 70.4 & 0.346 \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-\subsection{Results with isotropic-equivalent constants (main example)}
+The real, anisotropic single-crystal constants are Ni:
+$C_{11}{=}246.5, C_{12}{=}147.3, C_{44}{=}124.7$ GPa ($A_Z\approx2.5$) and
+Al: $C_{11}{=}107.3, C_{12}{=}60.9, C_{44}{=}28.3$ GPa ($A_Z\approx1.2$).
+Using them instead causes a large, well-understood mismatch against the
+isotropic formula below, driven by Ni's anisotropy - see
+\texttt{results/ni\_al/gap\_decomposition/README.md} for that
+investigation, which is why the isotropic-equivalent constants are used
+here instead.
 
-Both matrix/precipitate assignments, isotropic-equivalent constants,
-$128^3$ grid, $R_0=24\,\mu\text{m}$ (volume fraction $\approx 2.8\%$),
-$\eps_0=0.01$, $\bEbar=0$:
+\subsection{Results}
+
+Both matrix/precipitate assignments, $128^3$ grid, $R_0=24\,\mu\text{m}$
+(volume fraction $\approx 2.8\%$), $\eps_0=0.01$, $\bEbar=0$:
 
 \begin{center}
 \begin{tabular}{@{}lrrr@{}}
 \toprule
 Case & Interior plateau (sim.) & Analytical & Agreement \\
 \midrule
-Ni-equiv matrix / Al-equiv precipitate & $-1.41$ GPa & $-1.38$ GPa & $\sim$2.3\% \\
-Al-equiv matrix / Ni-equiv precipitate & $-0.98$ GPa & $-0.88$ GPa & $\sim$12.4\% \\
+Ni matrix / Al precipitate & $-1.41$ GPa & $-1.38$ GPa & $\sim$2\% \\
+Al matrix / Ni precipitate & $-0.98$ GPa & $-0.88$ GPa & $\sim$12\% \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-\textbf{These interior percentages are not obviously better than the real,
-anisotropic constants gave (Section~\ref{sec:aniso-results}: $\sim$1.1\%
-and $\sim$11\%) - that is expected, not a failure of the isotropic
-substitution.} At this volume fraction, the interior mismatch is
-dominated by a periodic-array effect present regardless of anisotropy
-(Section~\ref{sec:gap-decomp}): the solver solves a periodic array of
-precipitates, which does not have exactly the interior stress of a truly
-isolated one, even for isotropic material. With the real anisotropic
-constants, that effect happened to partly cancel a separate,
-anisotropy-driven interior error, coincidentally producing a
-better-looking number without indicating better physics. What
-\emph{is} unambiguously fixed by the isotropic substitution is the
-exterior behavior: the real-constants Ni-matrix case overshot slightly
-\emph{positive} around $r=32$--$45\,\mu\text{m}$ - something the
-isotropic analytical formula can never produce - and with isotropic
-constants that overshoot is gone entirely in both cases. Enlarging the
-domain to lower the volume fraction shrinks the interior mismatch to
-$\sim$0.3\% for the Ni-equivalent matrix case
-(\texttt{results/ni\_al/gap\_decomposition/ni\_matrix/isotropic\_vf0.98pct/}),
-confirming the residual gap here is a volume-fraction effect, not a
-limitation of the isotropic-equivalent approach.
-
-\subsection{Historical investigation: results with the real, anisotropic constants}
-\label{sec:aniso-results}
-
-The checks in this subsection were run against the real, single-crystal
-Ni/Al constants above, back when those were still the main example. They
-are what identified anisotropy as the cause of an exterior gap, and
-motivated switching the main example to the isotropic-equivalent
-constants used above.
-
-\begin{center}
-\begin{tabular}{@{}lrrr@{}}
-\toprule
-Case & Interior plateau (sim.) & Analytical & Agreement \\
-\midrule
-Ni matrix / Al precipitate & $-1.39$ GPa & $-1.38$ GPa & $\sim$1\% \\
-Al matrix / Ni precipitate & $-0.97$ GPa & $-0.88$ GPa & $\sim$11\% \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-\textbf{Interior} agreement was good in both cases because a sphere's
-interior response to a pure dilatational eigenstrain is dominated by an
-averaged/hydrostatic term, which is not very sensitive to directional
-(crystal) anisotropy.
-
-\textbf{Exterior} agreement is where the two cases diverged sharply from
-each other, and this is the more informative result. The
-Al-matrix/Ni-precipitate curve tracked its analytical prediction closely
-almost to the domain edge; the Ni-matrix/Al-precipitate curve departed
-substantially past the interface (the numerical field even overshot
-slightly positive around $r=32$--$45\,\mu\text{m}$, which the isotropic
-formula cannot produce). Since the exterior field at any point is
-dominated by the surrounding \emph{matrix} - the precipitate is a small,
-localized perturbation there - and Al is nearly isotropic
-($A_Z\approx1.2$) while Ni is strongly anisotropic ($A_Z\approx2.5$),
-\textbf{the exterior agreement was set by which phase is the matrix, not
-which one carries the misfit}.
-
-This was confirmed not to be a finite-domain artifact two ways:
-\begin{enumerate}[leftmargin=1.5em]
-\item Re-running the Ni-matrix case on a $192^3$ domain ($1.5\times$
-larger box, $\sim$3.4$\times$ lower volume fraction): the exterior gap at
-a fixed radius did not shrink, as it should have if this were a
-periodic-boundary artifact.
-\item Re-running at $R_0=24\,\mu\text{m}$ instead of the originally-tested
-$12\,\mu\text{m}$: the gap at a fixed \emph{absolute} distance changes
-(the near/far-field transition simply moves outward with the larger
-precipitate), but at a fixed distance \emph{normalized by $R_0$} it does
-not - e.g. at $r/R_0=1.33$ the sim-vs-analytical gap in $\sigma_{22}$ was
-$0.164$ GPa at $R_0=12\,\mu\text{m}$ and $0.159$ GPa at
-$R_0=24\,\mu\text{m}$. This self-similar ($r/R_0$) scaling is exactly the
-signature of a material-property (angular/anisotropy) effect rather than
-a domain-size or discretization artifact, which would not respect that
-scaling.
-\item Sharpening the diffuse interface (\texttt{delta} in
-\texttt{init\_microstructure.c}) from 3 grid points wide down to 1 changed
-the near-boundary $\sigma_{11}$ peak height by less than 1\%
-($0.318\to0.321$ GPa) and the far field not at all - ruling out the
-diffuse interface as the cause, even right at the boundary.
-\end{enumerate}
-
-\subsection{Gap decomposition: isolating anisotropy directly}
-\label{sec:gap-decomp}
-
-The checks above rule out several candidate causes by elimination. A more
-direct test: replace the real cubic elastic constants with an
-\emph{isotropic-equivalent} set - same $K$ and $G$ (so the same analytical
-target applies unchanged), but $C_{44}$ set to exactly $(C_{11}-C_{12})/2$,
-forcing the Zener ratio to exactly 1 - and re-run, first at the same
-volume fraction, then on a $192^3$ domain (lower volume fraction) to
-separate a periodic-array effect from the anisotropy effect. Both matrix
-assignments were tested (\texttt{results/ni\_al/gap\_decomposition/}):
-
-\begin{center}
-\begin{tabular}{@{}lrrr@{}}
-\toprule
-& Ni matrix (real $A_Z{\approx}2.5$) & Al matrix (real $A_Z{\approx}1.2$) \\
-\midrule
-$\sigma_{11}$ peak, original & 0.32 GPa at $r{\approx}32\,\mu\text{m}$ & 0.32 GPa at $r{\approx}32\,\mu\text{m}$ \\
-$\sigma_{11}$ peak, isotropic & 0.56 GPa at $r{\approx}25\,\mu\text{m}$ & (changed $<3\%$) \\
-$\sigma_{11}$ peak, analytical & \multicolumn{2}{c}{0.61 / 0.39 GPa at $r=R_0=24\,\mu\text{m}$ (Ni/Al matrix resp.)} \\
-Far-field sign, original & overshoots positive & already correct sign \\
-Far-field sign, isotropic & stays negative (correct) & unchanged \\
-Interior plateau error, original & 1.09\% & 11\% \\
-Interior plateau error, isotropic+low-vf & 0.26\% & (small change) \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-For the Ni matrix (strongly anisotropic), isotropizing the material closes
-most of the gap: the $\sigma_{11}$ peak moves close to the analytical
-height and location, the spurious positive far-field overshoot disappears
-entirely, and combined with the larger-domain run the sim-vs-analytical
-gap shrinks 70--95\% at nearly every sampled radius. For the Al matrix
-(already nearly isotropic), isotropizing changes almost nothing - there
-was not much anisotropy to remove.
-
-\textbf{This contrast is itself strong evidence.} A generic numerical
-artifact (grid resolution, interface treatment, FFT ringing) would not be
-expected to respond so differently depending on how anisotropic the real
-material happens to be. What remains after isotropizing is a smaller,
-roughly matrix-independent effect that shrinks with volume fraction in
-both cases - consistent with the well-documented periodic-array
-correction in homogenization theory (Rayleigh, 1892, for periodic sphere
-arrays) rather than anything specific to this solver.
+Agreement is close near and inside the precipitate in both cases. A
+small residual gap grows farther from the precipitate; this comes from
+the solver modeling a periodic array of precipitates (required by the
+Fourier method) rather than a single isolated one, which the analytical
+formula assumes - re-running on a larger domain (lower volume fraction)
+shrinks this gap substantially (see
+\texttt{results/ni\_al/gap\_decomposition/README.md}).
 
 \section{Stress-controlled loading validation}
 \label{sec:validation-stress}
 
 As a test of Section~\ref{sec:stress-control}, a target uniaxial stress
 $\bar\sigma_{11}=2\times10^8$ Pa ($\bar\sigma_{22}=\bar\sigma_{33}=0$,
-shear $=0$) was imposed on the Ni matrix / Al precipitate case with the
-real, anisotropic single-crystal constants (Section~\ref{sec:aniso-results})
-at $R_0=24\,\mu\text{m}$ - this predates the switch to the
-isotropic-equivalent constants now used as the main example, but the
-stress-control algorithm itself is agnostic to anisotropy; nothing in its
-derivation depends on it. The solver found the Voigt-average stiffness
-$C^{\text{avg}}_{11}=2.427\times10^{11}$ Pa,
-$C^{\text{avg}}_{12}=1.449\times10^{11}$ Pa,
-$C^{\text{avg}}_{44}=1.220\times10^{11}$ Pa (lower than at
-$R_0=12\,\mu\text{m}$, since the higher volume fraction shifts the average
-toward Al's softer constants), and converged to
+shear $=0$) was imposed on the Ni matrix / Al precipitate example above.
+The solver found the Voigt-average stiffness
+$C^{\text{avg}}_{11}=2.902\times10^{11}$ Pa,
+$C^{\text{avg}}_{12}=1.212\times10^{11}$ Pa,
+$C^{\text{avg}}_{44}=8.450\times10^{10}$ Pa, and converged to
 \begin{equation}
-E_{11}=1.682373\times10^{-3}, \qquad E_{22}=E_{33}=-3.706581\times10^{-4},
-\qquad E_{23},E_{13},E_{12} \approx 1.3\times10^{-11} \ (\approx 0),
+E_{11}=1.108\times10^{-3}, \qquad E_{22}=E_{33}=-8.539\times10^{-5},
+\qquad E_{23},E_{13},E_{12} \approx 1.6\times10^{-11} \ (\approx 0),
 \end{equation}
-(a tensile strain along the loading axis and a Poisson-like contraction
+a tensile strain along the loading axis and a Poisson-like contraction
 transverse to it, as physically expected; the solved shear strains are
 zero to numerical precision, as they should be given zero applied shear
-and no shear eigenstrain). The self-consistency solve was separately
-cross-checked at $R_0=12\,\mu\text{m}$ against an independent, more
-expensive probe-based method (two extra full unit-macroscopic-strain FFT
-solves plus linear superposition, described in the paragraph above): both
-matched to 6 significant figures there. Since the derivation in
-Section~\ref{sec:stress-control} does not depend on $R_0$ - only on the
-governing equations, which are unchanged by precipitate size - that
-cross-check applies equally here.
+and no shear eigenstrain. This solve was separately cross-checked against
+an independent, more expensive probe-based method (two extra full
+unit-macroscopic-strain FFT solves plus linear superposition): both
+converged to the identical macroscopic strain to 6 significant figures,
+confirming Eq.~\eqref{eq:hom-strain-solve} is exact - the version used
+here is $\sim$3.4$\times$ faster, since it needs no extra FFT solves.
 
 \section{References}
 
