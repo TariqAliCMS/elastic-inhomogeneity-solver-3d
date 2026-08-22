@@ -19,37 +19,28 @@ removed; what remains is only the elastic-inhomogeneity solver.
 ```
 sudo apt install libfftw3-dev   # one-time, if not already installed
 make                             # build
-./elastic_solver                 # run - uses config/input_params.txt
+make run                         # run + compare with the analytical solution + plot
 ```
 
-That's it - this writes `Sigma.txt` (the stress profile through the
-precipitate center) in the current directory.
-
-`make clean` removes the binary, object files, and every regenerated
-output: `Sigma.txt`, `init.txt`, `disp.txt`, `output_params.txt` here,
-*and* the `Sigma.txt`/`ana_stress.txt`/`output_params.txt`/`S11.png`/
-`S22.png` in `results/ni_al/` from the example below (source and config
-files - `analytical.c`, `input_params.txt` - are left alone). So
-`make clean && make run` gives a fully fresh build and a fresh result in
-one step (`make run` builds first if needed, then runs the solver), and
-`make clean && make examples` does the same for the full Ni/Al example
-below - rerunning the solver and analytical program for both cases and
-regenerating every plot.
-
-To also plot the result against the analytical solution:
-
-```
-cd results/ni_al/ni_matrix_al_precipitate
-gcc analytical.c -lm -o analytical && ./analytical && rm analytical
-cp ../../../Sigma.txt .
-python3 ../../../scripts/plot_stress.py Sigma.txt ana_stress.txt 1.0e-6 "" "Ni matrix / Al precipitate"
-```
-
-This writes `S11.png` and `S22.png` in that folder, each comparing the
-solver's result against the analytical curve. See
+`make run` runs the solver on `config/input_params.txt`, then
+automatically computes the matching isotropic Eshelby analytical
+solution (`scripts/analytical_eshelby.py`, straight from the same
+elastic constants - no per-case setup needed) and plots both. When it's
+done you have, in the current directory: `Sigma.txt` (simulated stress),
+`ana_stress.txt` (analytical stress), and `S11.png` / `S22.png`
+(the two compared and plotted). See
 [Example: Ni / Al precipitate pair](#example-ni--al-precipitate-pair)
 below for what these mean, and further down for how to change the
 material, precipitate size, or loading.
+
+`make clean` removes the binary, object files, and every regenerated
+output - `Sigma.txt`, `init.txt`, `disp.txt`, `output_params.txt`,
+`ana_stress.txt`, `S11.png`, `S22.png` here, *and* the equivalent files
+in `results/ni_al/` from the example below (source and config files -
+`analytical.c`, `input_params.txt` - are left alone). So
+`make clean && make run` gives a fully fresh build and a fresh result,
+and `make clean && make examples` does the same for the full Ni/Al
+example below (both cases, plus the overlay plots).
 
 ## How it works
 
@@ -81,6 +72,7 @@ config/
 docs/
   formulation.tex/.pdf   full physics/method writeup + code map + validation
 scripts/
+  analytical_eshelby.py   isotropic Eshelby analytical solution, from any input_params.txt
   plot_stress.py          plot one case: numerical vs. analytical
   plot_stress_compare.py  overlay two cases
 results/

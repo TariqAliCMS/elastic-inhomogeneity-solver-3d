@@ -6,7 +6,8 @@ SRC = src/main.c src/globals.c src/read_input.c src/init_microstructure.c \
       src/init_displacement.c src/elastic_solver.c
 OBJ = $(SRC:.c=.o)
 BIN = elastic_solver
-RESULTS = Sigma.txt init.txt disp.txt output_params.txt
+CONFIG  = config/input_params.txt
+RESULTS = Sigma.txt init.txt disp.txt output_params.txt ana_stress.txt S11.png S22.png
 
 CASES = ni_matrix_al_precipitate al_matrix_ni_precipitate
 EXAMPLE_OUTPUTS = $(foreach c,$(CASES), \
@@ -23,8 +24,15 @@ $(BIN): $(OBJ)
 src/%.o: src/%.c src/globals.h
 	$(CC) $(CFLAGS) -c $< -o $@
 
+# Runs the solver on $(CONFIG), then automatically computes the matching
+# isotropic Eshelby analytical solution (from the same elastic constants -
+# scripts/analytical_eshelby.py) and plots both: writes ana_stress.txt,
+# S11.png, S22.png alongside Sigma.txt.
 run: $(BIN)
 	./$(BIN)
+	python3 scripts/analytical_eshelby.py $(CONFIG) ana_stress.txt
+	python3 scripts/plot_stress.py Sigma.txt ana_stress.txt \
+		$$(awk '/^dy /{print $$2}' $(CONFIG)) "" "solver run"
 
 # Regenerates the results/ni_al/ example: runs the solver and the matching
 # analytical.c for each case, then re-plots both individually and overlaid.

@@ -14,7 +14,7 @@ ana_*.txt columns : -i  i  Sigma11  Sigma22        (analytical, distance
                                                      left (-i) and right (i)
                                                      halves)
 case_label         : optional string used in the plot title, e.g.
-                      "Ni matrix / Al precipitate" (defaults to that)
+                      "Ni matrix / Al precipitate" (defaults to "solver run")
 """
 import sys
 import numpy as np
@@ -29,7 +29,7 @@ def main():
         sys.exit(1)
 
     sigma_path, ana_path, dx_str, out_prefix = sys.argv[1:5]
-    case_label = sys.argv[5] if len(sys.argv) == 6 else "Ni matrix / Al precipitate"
+    case_label = sys.argv[5] if len(sys.argv) == 6 else "solver run"
     dx = float(dx_str)
 
     sim = np.loadtxt(sigma_path)
