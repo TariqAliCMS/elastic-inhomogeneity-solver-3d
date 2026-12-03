@@ -86,7 +86,7 @@ docs/
 scripts/
   analytical_eshelby.py   isotropic Eshelby analytical solution, from any input_params.txt
   plot_stress.py          plot one case: numerical vs. analytical
-  plot_stress_compare.py  overlay two cases
+  plot_stress_compare.py  both stress components for two cases
   plot_main_figure.py     the figure at the top of this page
 results/
   ni_al/                 the Ni/Al example (see below), its data and plots
@@ -145,7 +145,7 @@ Precipitate radius 24 µm, misfit strain 0.01, 128³ grid with Δx = 1 µm.
 results/ni_al/
   ni_matrix_al_precipitate/   Ni matrix, Al precipitate   (load_mode stress)
   al_matrix_ni_precipitate/   Al matrix, Ni precipitate   (load_mode stress)
-  S11_compare.png, S22_compare.png      both cases overlaid
+  stress_components.png                 both stress components, both cases
   stress_profiles.png                   the figure at the top of this page
 ```
 
@@ -153,11 +153,25 @@ Each case folder holds `input_params.txt`, `analytical.c` (the matching Eshelby
 calculation), `Sigma.txt` / `ana_stress.txt` (numerical / analytical stress) and
 `S11.png` / `S22.png`.
 
+### Both stress components
+
 <p align="center">
-  <img src="results/ni_al/S11_compare.png" width="440">
-  <img src="results/ni_al/S22_compare.png" width="440"><br>
-  <em>Tangential (σ₁₁) and radial (σ₂₂) stress for both cases, traction-free cell.</em>
+  <img src="results/ni_al/stress_components.png" width="900">
 </p>
+
+Stress along a line through the centre of the precipitate (shaded region), for both
+material pairs:
+
+- **Inside the precipitate**, both components are equal and constant. The precipitate is
+  squeezed equally in every direction (uniform pressure), because it is 1 % too large
+  for the hole it sits in.
+- **Radial stress (right)** stays compressive in the matrix and fades with distance as
+  (R/r)³. At about 2.5 radii it is almost zero.
+- **Tangential stress (left)** flips to **tension** just outside the precipitate. The
+  expanding precipitate stretches the surrounding matrix like the skin of a balloon.
+  This tension peaks at the interface (+0.6 GPa in the Ni matrix), where yielding or
+  cracking would start.
+- In both components the simulation (lines) follows the analytical solution (circles).
 
 To run one case by hand:
 

@@ -14,7 +14,7 @@ EXAMPLE_OUTPUTS = $(foreach c,$(CASES), \
 	results/ni_al/$(c)/Sigma.txt results/ni_al/$(c)/ana_stress.txt \
 	results/ni_al/$(c)/output_params.txt results/ni_al/$(c)/S11.png \
 	results/ni_al/$(c)/S22.png) \
-	results/ni_al/S11_compare.png results/ni_al/S22_compare.png \
+	results/ni_al/stress_components.png \
 	results/ni_al/stress_profiles.png
 
 all: $(BIN)
@@ -52,9 +52,10 @@ examples: $(BIN)
 	python3 scripts/plot_stress.py results/ni_al/al_matrix_ni_precipitate/Sigma.txt \
 		results/ni_al/al_matrix_ni_precipitate/ana_stress.txt 1.0e-6 \
 		results/ni_al/al_matrix_ni_precipitate/ "Al matrix, Ni precipitate"
-	cd results/ni_al && python3 ../../scripts/plot_stress_compare.py \
-		ni_matrix_al_precipitate "Ni matrix, Al precipitate" \
-		al_matrix_ni_precipitate "Al matrix, Ni precipitate" 1.0e-6 ""
+	python3 scripts/plot_stress_compare.py \
+		results/ni_al/ni_matrix_al_precipitate "Ni matrix, Al precipitate" \
+		results/ni_al/al_matrix_ni_precipitate "Al matrix, Ni precipitate" \
+		1.0e-6 results/ni_al/stress_components.png
 	python3 scripts/plot_main_figure.py results/ni_al results/ni_al/stress_profiles.png
 
 # Removes the build and the outputs of `make run`. The archived example

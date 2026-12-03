@@ -1,87 +1,78 @@
 #!/usr/bin/env python3
 """
-Overlay two matrix/precipitate cases (e.g. Ni matrix/Al precipitate vs.
-Al matrix/Ni precipitate) on the same axes, each with its own simulated
-(FFT solver) and analytical (isotropic Eshelby) curve, for direct
-comparison of which phase sits where.
+Both stress components through the precipitate centre, for two
+matrix/precipitate cases, simulation vs. the Eshelby solution:
+  left  - tangential stress sigma11 (around the precipitate)
+  right - radial stress sigma22     (pointing away from the centre)
 
 Usage:
     python3 plot_stress_compare.py \
-        <caseA_dir> <caseA_label> <caseB_dir> <caseB_label> <dx_in_meters> <out_prefix>
+        <caseA_dir> <caseA_label> <caseB_dir> <caseB_label> <dx_in_meters> <out.png>
 
 Each case dir must contain Sigma.txt and ana_stress.txt (see plot_stress.py
 for column formats).
 """
 import sys
+
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
+
+R0_UM = 24.0
+plt.rcParams.update({"font.size": 13, "axes.linewidth": 1.1})
 
 
 def load_case(case_dir, dx):
     sim = np.loadtxt(f"{case_dir}/Sigma.txt")
-    j, sim_s11, sim_s22 = sim[:, 0], sim[:, 1], sim[:, 2]
-    center = len(j) // 2
-    sim_pos_um = (j - center) * dx * 1e6
-
+    x = (sim[:, 0] - len(sim) // 2) * dx * 1e6
+    o = np.argsort(x)
     ana = np.loadtxt(f"{case_dir}/ana_stress.txt")
-    neg_i, pos_i, ana_s11, ana_s22 = ana[:, 0], ana[:, 1], ana[:, 2], ana[:, 3]
-    ana_pos_um = np.concatenate([neg_i, pos_i]) * dx * 1e6
-    ana_s11_full = np.concatenate([ana_s11, ana_s11])
-    ana_s22_full = np.concatenate([ana_s22, ana_s22])
-
-    order = np.argsort(sim_pos_um)
-    return {
-        "sim_pos": sim_pos_um[order], "sim_s11": sim_s11[order], "sim_s22": sim_s22[order],
-        "ana_pos": ana_pos_um, "ana_s11": ana_s11_full, "ana_s22": ana_s22_full,
-    }
+    xa = np.concatenate([ana[:, 0], ana[:, 1]]) * dx * 1e6
+    oa = np.argsort(xa)
+    return {"x": x[o], "11": sim[o, 1] / 1e9, "22": sim[o, 2] / 1e9,
+            "xa": xa[oa],
+            "a11": np.concatenate([ana[:, 2], ana[:, 2]])[oa] / 1e9,
+            "a22": np.concatenate([ana[:, 3], ana[:, 3]])[oa] / 1e9}
 
 
 def main():
     if len(sys.argv) != 7:
         print(__doc__)
         sys.exit(1)
-
-    dirA, labelA, dirB, labelB, dx_str, out_prefix = sys.argv[1:7]
+    dirA, labelA, dirB, labelB, dx_str, out = sys.argv[1:7]
     dx = float(dx_str)
+    cases = [(load_case(dirA, dx), labelA, "#c0392b"),
+             (load_case(dirB, dx), labelB, "#1f3b57")]
 
-    A = load_case(dirA, dx)
-    B = load_case(dirB, dx)
-
-    from matplotlib.lines import Line2D
-    plt.rcParams.update({"font.size": 13, "axes.linewidth": 1.1})
-    cols = ("#c0392b", "#1f3b57")
-    names = {"11": "Tangential stress $\\sigma_{11}$", "22": "Radial stress $\\sigma_{22}$"}
-
-    for label, sim_key, ana_key, fname in (
-        ("11", "sim_s11", "ana_s11", f"{out_prefix}S11_compare.png"),
-        ("22", "sim_s22", "ana_s22", f"{out_prefix}S22_compare.png"),
-    ):
-        fig, ax = plt.subplots(figsize=(7.2, 5.4))
-        R0 = 24.0 * 1e-6 / dx  # precipitate radius in grid units -> um (dx = 1 um)
-        ax.axvspan(-R0 * dx * 1e6, R0 * dx * 1e6, color="#eef2f7", zorder=0)
-        for case, c in ((A, cols[0]), (B, cols[1])):
-            o = np.argsort(case["ana_pos"])
-            ax.plot(case["ana_pos"][o][::2], case[ana_key][o][::2] / 1e9, "o", ms=5.5,
-                    mfc="white", mec=c, mew=1.3, zorder=3)
-            ax.plot(case["sim_pos"], case[sim_key] / 1e9, "-", lw=2.4, color=c, zorder=2)
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5.2))
+    titles = {"11": "Tangential stress $\\sigma_{11}$\n(around the precipitate)",
+              "22": "Radial stress $\\sigma_{22}$\n(pointing away from the centre)"}
+    for ax, comp in zip(axes, ("11", "22")):
+        ax.axvspan(-R0_UM, R0_UM, color="#eef2f7", zorder=0)
+        for c, _, col in cases:
+            ax.plot(c["xa"][::2], c["a" + comp][::2], "o", ms=5.5, mfc="white",
+                    mec=col, mew=1.3, zorder=3)
+            ax.plot(c["x"], c[comp], "-", lw=2.4, color=col, zorder=2)
         ax.axhline(0, color="grey", lw=0.6)
         ax.set_xlim(-64, 64)
         ax.grid(alpha=0.25)
+        ax.set_title(titles[comp], fontsize=13)
         ax.set_xlabel("distance from centre (µm)")
-        ax.set_ylabel(f"$\\sigma_{{{label}}}$ (GPa)")
-        ax.set_title(names[label])
-        handles = [Line2D([], [], color=cols[0], lw=3, label=labelA),
-                   Line2D([], [], color=cols[1], lw=3, label=labelB),
-                   Line2D([], [], color="k", lw=2.4, label="simulation"),
-                   Line2D([], [], color="k", marker="o", ls="", mfc="white", ms=6,
-                          label="Eshelby (analytical)")]
-        ax.legend(handles=handles, frameon=False, fontsize=11, ncol=2,
-                  loc="upper center", bbox_to_anchor=(0.5, -0.15))
-        fig.tight_layout()
-        fig.savefig(fname, dpi=300)
-        print(f"wrote {fname}")
+        ax.set_ylabel("stress (GPa)")
+        ymin, ymax = ax.get_ylim()
+        ax.text(0, ymax - 0.04 * (ymax - ymin), "precipitate", ha="center",
+                va="top", fontsize=11, color="#5b6b7f")
+    handles = [Line2D([], [], color=col, lw=3, label=lab) for _, lab, col in cases] + [
+        Line2D([], [], color="k", lw=2.4, label="simulation"),
+        Line2D([], [], color="k", marker="o", ls="", mfc="white", ms=6,
+               label="Eshelby (analytical)")]
+    fig.legend(handles=handles, frameon=False, ncol=4, loc="lower center",
+               fontsize=12, bbox_to_anchor=(0.5, -0.01))
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
+    fig.savefig(out, dpi=300)
+    print(f"wrote {out}")
 
 
 if __name__ == "__main__":
