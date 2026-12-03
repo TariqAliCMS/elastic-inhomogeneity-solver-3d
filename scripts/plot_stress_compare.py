@@ -63,7 +63,7 @@ def main():
         ax.set_xlabel("Position from precipitate center (μm)", fontsize=12)
         ax.set_ylabel(f"$\\sigma_{{{label}}}$ (GPa)", fontsize=12)
         ax.set_title(f"Stress $\\sigma_{{{label}}}$: matrix/precipitate swap comparison", fontsize=13)
-        ax.legend(frameon=False, fontsize=9, loc="lower center")
+        ax.legend(frameon=False, fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.13), ncol=2)
         ax.axhline(0, color="grey", lw=0.5)
         fig.tight_layout()
         fig.savefig(fname, dpi=150)

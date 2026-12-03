@@ -1,5 +1,6 @@
-The name of this file is : output_params.txt
-Input is from            : input_params.txt
+The name of this file is : results/ni_al/al_matrix_ni_precipitate/output_params.txt
+Input is from            : results/ni_al/al_matrix_ni_precipitate/input_params.txt
+load_mode stress
 nx 128
 ny 128
 nz 128
