@@ -49,24 +49,38 @@ def main():
     A = load_case(dirA, dx)
     B = load_case(dirB, dx)
 
-    colors = {"A_sim": "#c0392b", "A_ana": "#e8a598", "B_sim": "#2c3e50", "B_ana": "#8fa8bf"}
+    from matplotlib.lines import Line2D
+    plt.rcParams.update({"font.size": 13, "axes.linewidth": 1.1})
+    cols = ("#c0392b", "#1f3b57")
+    names = {"11": "Tangential stress $\\sigma_{11}$", "22": "Radial stress $\\sigma_{22}$"}
 
     for label, sim_key, ana_key, fname in (
         ("11", "sim_s11", "ana_s11", f"{out_prefix}S11_compare.png"),
         ("22", "sim_s22", "ana_s22", f"{out_prefix}S22_compare.png"),
     ):
-        fig, ax = plt.subplots(figsize=(7.5, 6))
-        ax.plot(A["sim_pos"], A[sim_key] / 1e9, "-", lw=2.5, color=colors["A_sim"], label=f"{labelA} (simulated)")
-        ax.scatter(A["ana_pos"], A[ana_key] / 1e9, s=14, facecolors="none", edgecolors=colors["A_sim"], linewidths=1.0, alpha=0.7, label=f"{labelA} (analytical)")
-        ax.plot(B["sim_pos"], B[sim_key] / 1e9, "-", lw=2.5, color=colors["B_sim"], label=f"{labelB} (simulated)")
-        ax.scatter(B["ana_pos"], B[ana_key] / 1e9, s=14, facecolors="none", edgecolors=colors["B_sim"], linewidths=1.0, alpha=0.7, label=f"{labelB} (analytical)")
-        ax.set_xlabel("Position from precipitate center (μm)", fontsize=12)
-        ax.set_ylabel(f"$\\sigma_{{{label}}}$ (GPa)", fontsize=12)
-        ax.set_title(f"Stress $\\sigma_{{{label}}}$: matrix/precipitate swap comparison", fontsize=13)
-        ax.legend(frameon=False, fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.13), ncol=2)
-        ax.axhline(0, color="grey", lw=0.5)
+        fig, ax = plt.subplots(figsize=(7.2, 5.4))
+        R0 = 24.0 * 1e-6 / dx  # precipitate radius in grid units -> um (dx = 1 um)
+        ax.axvspan(-R0 * dx * 1e6, R0 * dx * 1e6, color="#eef2f7", zorder=0)
+        for case, c in ((A, cols[0]), (B, cols[1])):
+            o = np.argsort(case["ana_pos"])
+            ax.plot(case["ana_pos"][o][::2], case[ana_key][o][::2] / 1e9, "o", ms=5.5,
+                    mfc="white", mec=c, mew=1.3, zorder=3)
+            ax.plot(case["sim_pos"], case[sim_key] / 1e9, "-", lw=2.4, color=c, zorder=2)
+        ax.axhline(0, color="grey", lw=0.6)
+        ax.set_xlim(-64, 64)
+        ax.grid(alpha=0.25)
+        ax.set_xlabel("distance from centre (µm)")
+        ax.set_ylabel(f"$\\sigma_{{{label}}}$ (GPa)")
+        ax.set_title(names[label])
+        handles = [Line2D([], [], color=cols[0], lw=3, label=labelA),
+                   Line2D([], [], color=cols[1], lw=3, label=labelB),
+                   Line2D([], [], color="k", lw=2.4, label="simulation"),
+                   Line2D([], [], color="k", marker="o", ls="", mfc="white", ms=6,
+                          label="Eshelby (analytical)")]
+        ax.legend(handles=handles, frameon=False, fontsize=11, ncol=2,
+                  loc="upper center", bbox_to_anchor=(0.5, -0.15))
         fig.tight_layout()
-        fig.savefig(fname, dpi=150)
+        fig.savefig(fname, dpi=300)
         print(f"wrote {fname}")
 
 

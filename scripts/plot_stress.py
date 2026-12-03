@@ -58,7 +58,7 @@ def main():
         ax.legend(frameon=False, fontsize=10)
         ax.axhline(0, color="grey", lw=0.5)
         fig.tight_layout()
-        fig.savefig(fname, dpi=150)
+        fig.savefig(fname, dpi=300)
         print(f"wrote {fname}")
 
 
