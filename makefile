@@ -15,10 +15,7 @@ EXAMPLE_OUTPUTS = $(foreach c,$(CASES), \
 	results/ni_al/$(c)/output_params.txt results/ni_al/$(c)/S11.png \
 	results/ni_al/$(c)/S22.png) \
 	results/ni_al/S11_compare.png results/ni_al/S22_compare.png \
-	$(foreach c,$(CASES), \
-	results/ni_al/fixed_strain/$(c)/Sigma.txt results/ni_al/fixed_strain/$(c)/ana_stress.txt \
-	results/ni_al/fixed_strain/$(c)/output_params.txt) \
-	results/ni_al/boundary_condition_effect.png
+	results/ni_al/stress_profiles.png
 
 all: $(BIN)
 
@@ -58,14 +55,7 @@ examples: $(BIN)
 	cd results/ni_al && python3 ../../scripts/plot_stress_compare.py \
 		ni_matrix_al_precipitate "Ni matrix / Al precipitate" \
 		al_matrix_ni_precipitate "Al matrix / Ni precipitate" 1.0e-6 ""
-	@for c in $(CASES); do \
-		echo "== fixed_strain/$$c =="; \
-		./$(BIN) results/ni_al/fixed_strain/$$c/input_params.txt results/ni_al/fixed_strain/$$c/output_params.txt; \
-		cp Sigma.txt results/ni_al/fixed_strain/$$c/Sigma.txt; \
-		python3 scripts/analytical_eshelby.py results/ni_al/fixed_strain/$$c/input_params.txt \
-			results/ni_al/fixed_strain/$$c/ana_stress.txt; \
-	done
-	python3 scripts/plot_bc_effect.py results/ni_al results/ni_al/boundary_condition_effect.png
+	python3 scripts/plot_main_figure.py results/ni_al results/ni_al/stress_profiles.png
 
 # Removes the build and the outputs of `make run`. The archived example
 # results under results/ are tracked in git and are NOT touched; use
