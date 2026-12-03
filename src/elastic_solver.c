@@ -297,6 +297,8 @@ void elastic_solver(void)
     int stress_controlled = 0;
     for (i = 0; i < 6; i++)
         if (sigappl_v[i] != 0.0) stress_controlled = 1;
+    if (load_mode == LOAD_STRESS) stress_controlled = 1;
+    if (load_mode == LOAD_STRAIN) stress_controlled = 0;
 
     double Cavg11 = 0, Cavg12 = 0, Cavg44 = 0, avgeig[3] = {0, 0, 0};
     double S11 = 0, S12 = 0, S44 = 0;

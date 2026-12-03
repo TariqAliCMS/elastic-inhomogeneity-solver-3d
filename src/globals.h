@@ -13,6 +13,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <math.h>
 #include <omp.h>
 #include <fftw3.h>
@@ -57,6 +58,17 @@ extern double hom_strain_v[6];
  * [3..5] are currently read but not solved for; leave them at 0.
  */
 extern double sigappl_v[6];
+
+/*
+ * Macroscopic boundary condition, from the optional last input line
+ * "load_mode strain|stress":
+ *   LOAD_AUTO   (line absent) stress control iff any sigappl_v != 0
+ *   LOAD_STRAIN prescribed average strain hom_strain_v
+ *   LOAD_STRESS prescribed average stress sigappl_v (all zero = traction-free
+ *               box, the condition assumed by the isolated Eshelby solution)
+ */
+enum { LOAD_AUTO = -1, LOAD_STRAIN = 0, LOAD_STRESS = 1 };
+extern int load_mode;
 
 /* displacement fields (current iterate / updated iterate) */
 extern fftw_complex *ux, *uy, *uz;

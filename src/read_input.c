@@ -10,6 +10,7 @@
 void read_input(const char *fnin, const char *fnout)
 {
     FILE *fpin, *fpout;
+    char mode[32];
     char param[100];
 
     if (!(fpout = fopen(fnout, "w"))) {
@@ -41,6 +42,15 @@ void read_input(const char *fnin, const char *fnout)
                &hom_strain_v[0], &hom_strain_v[1], &hom_strain_v[2],
                &hom_strain_v[3], &hom_strain_v[4], &hom_strain_v[5]));
     if (fscanf(fpin, "%s%u", param, &fftw_flag));
+    /* optional last line: load_mode strain|stress */
+    if (fscanf(fpin, "%s%31s", param, mode) == 2) {
+        if (strcmp(mode, "stress") == 0) load_mode = LOAD_STRESS;
+        else if (strcmp(mode, "strain") == 0) load_mode = LOAD_STRAIN;
+        else {
+            fprintf(stderr, "load_mode must be 'strain' or 'stress', got '%s'\n", mode);
+            exit(EXIT_FAILURE);
+        }
+    }
     fclose(fpin);
 
     printf("==================================================================\n");
@@ -59,11 +69,18 @@ void read_input(const char *fnin, const char *fnout)
     printf("Applied homogeneous strain: %.3le %.3le %.3le %.3le %.3le %.3le\n",
            hom_strain_v[0], hom_strain_v[1], hom_strain_v[2],
            hom_strain_v[3], hom_strain_v[4], hom_strain_v[5]);
-    if (sigappl_v[0] != 0.0 || sigappl_v[1] != 0.0 || sigappl_v[2] != 0.0)
+    if (load_mode == LOAD_STRESS)
+        printf("-> load_mode stress: solving for the macroscopic strain that gives "
+               "the target average stress (hom_strain_v is overridden).\n");
+    else if (load_mode == LOAD_STRAIN)
+        printf("-> load_mode strain: average strain fixed at hom_strain_v.\n");
+    else if (sigappl_v[0] != 0.0 || sigappl_v[1] != 0.0 || sigappl_v[2] != 0.0)
         printf("-> normal applied stress is nonzero: solving for the macroscopic strain "
                "that produces it (hom_strain_v[0..2] above will be overridden).\n");
     printf("fftw_flag = %u\n", fftw_flag);
 
+    fprintf(fpout, "load_mode %s\n", load_mode == LOAD_STRESS ? "stress" :
+            load_mode == LOAD_STRAIN ? "strain" : "auto");
     fprintf(fpout, "nx %d\nny %d\nnz %d\n", nx, ny, nz);
     fprintf(fpout, "dx %le\ndy %le\ndz %le\n", dx, dy, dz);
     fprintf(fpout, "ppt_size %le\n", ppt_size);

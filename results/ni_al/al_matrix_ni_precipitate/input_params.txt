@@ -11,3 +11,4 @@ epszero 0.01
 sigappl 0.00e+00 0.00e+00 0.00e+00 0.00e+00 0.00e+00 0.00e+00
 homstrain 0.00e+00 0.00e+00 0.00e+00 0.00e+00 0.00e+00 0.00e+00
 fftw_flag 1
+load_mode stress

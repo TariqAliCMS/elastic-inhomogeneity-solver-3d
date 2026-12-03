@@ -213,22 +213,31 @@ is written to \texttt{Sigma.txt}: columns $j,\sigma_{11},\sigma_{22},\sigma_{33}
 
 \subsection{Strain-controlled loading (original capability)}
 
-If the target macroscopic stress $\texttt{sigappl\_v}=0$ (all six
-components), $\bEbar = \texttt{hom\_strain\_v}$ is prescribed directly and
-used as-is (the default; zero for an isolated precipitate in an
-effectively-infinite matrix) - Eq.~\eqref{eq:polarization} is evaluated
+With \texttt{load\_mode strain}, $\bEbar = \texttt{hom\_strain\_v}$ is
+prescribed directly and used as-is: Eq.~\eqref{eq:polarization} is evaluated
 with that fixed $\bEbar$ every iteration and the scheme converges to the
 corresponding field. This is the original behavior of the code.
 
+Note that $\bEbar = 0$ does \emph{not} represent an isolated precipitate:
+it holds the periodic cell at its original size, so the misfit cannot expand
+the cell and the whole field acquires an extra uniform compression. An
+isolated precipitate in an unloaded infinite matrix corresponds instead to
+zero \emph{average stress} (next subsection, with $\bar{\boldsymbol\sigma}=0$).
+
 \subsection{Stress-controlled loading (new capability)}
 
-If any component of the target macroscopic (average) stress
-$\bar{\boldsymbol\sigma} = \texttt{sigappl\_v}$ is nonzero, $\bEbar$ is not
+With \texttt{load\_mode stress}, the target macroscopic (average) stress
+is $\bar{\boldsymbol\sigma} = \texttt{sigappl\_v}$ (possibly zero), and $\bEbar$ is not
 used as given - it is instead solved for, self-consistently, so that the
 converged average stress equals $\bar{\boldsymbol\sigma}$. This closes a
 gap in the original codebase: an applied-stress input existed
 (\texttt{sigappl\_v}, formerly read from the input file but never used in
 any computation) with no corresponding implementation.
+
+\paragraph{Selecting the mode.} \texttt{load\_mode} is an optional last line
+of the input file. If it is absent, stress control is used when any
+component of \texttt{sigappl\_v} is nonzero and strain control otherwise, so
+older input files behave exactly as before.
 
 \paragraph{Self-consistency condition.} Because $\bEbar$ enters the local
 stress \eqref{eq:constitutive} as a spatially uniform additive term,
@@ -385,25 +394,28 @@ Al-equivalent & 111.22 & 58.94 & 26.14 & 76.4 & 26.1 & 70.4 & 0.346 \\
 \subsection{Results}
 
 Both matrix/precipitate assignments, $128^3$ grid, $R_0=24\,\mu\text{m}$
-(volume fraction $\approx 2.8\%$), $\eps_0=0.01$, $\bEbar=0$:
+(volume fraction $\approx 2.8\%$), $\eps_0=0.01$. The interior plateau is
+$\sigma_{22}$ averaged over $|r|<0.75R_0$:
 
 \begin{center}
 \begin{tabular}{@{}lrrr@{}}
 \toprule
-Case & Interior plateau (sim.) & Analytical & Agreement \\
+Case & Analytical & $\bar{\boldsymbol\sigma}=0$ (traction-free) & $\bEbar=0$ (clamped) \\
 \midrule
-Ni matrix / Al precipitate & $-1.41$ GPa & $-1.38$ GPa & $\sim$2\% \\
-Al matrix / Ni precipitate & $-0.98$ GPa & $-0.88$ GPa & $\sim$12\% \\
+Ni matrix / Al precipitate & $-1.376$ GPa & $-1.342$ GPa ($+2.5\%$) & $-1.408$ GPa ($-2.3\%$) \\
+Al matrix / Ni precipitate & $-0.876$ GPa & $-0.889$ GPa ($-1.5\%$) & $-0.985$ GPa ($-12.4\%$) \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-Agreement is close near and inside the precipitate in both cases. A
-small residual gap grows farther from the precipitate; this comes from
-the solver modeling a periodic array of precipitates (required by the
-Fourier method) rather than a single isolated one, which the analytical
-formula assumes - re-running on a larger domain (lower volume fraction)
-shrinks this gap substantially.
+With a traction-free cell ($\bar{\boldsymbol\sigma}=0$), the boundary condition
+that matches the isolated-inclusion problem, the solver agrees with the
+analytical solution to within $2.5\%$ in both cases, inside and outside the
+precipitate. The remaining difference comes from the diffuse interface (a few grid
+cells) and the periodic array of precipitates. With the cell clamped
+($\bEbar=0$) the whole profile is shifted by a uniform compression. The
+shift is largest ($-12\%$) for the stiff Ni precipitate in the soft Al
+matrix, where the misfit would expand the cell most.
 
 \section{Stress-controlled loading validation}
 \label{sec:validation-stress}

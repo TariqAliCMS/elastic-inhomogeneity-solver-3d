@@ -14,3 +14,6 @@ docs/*.aux
 docs/*.log
 docs/*.out
 docs/*.toc
+/S11.png
+/S22.png
+/ana_stress.txt
