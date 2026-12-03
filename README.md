@@ -13,33 +13,28 @@ Eshelby solution for an isolated spherical inclusion.
 with every equation mapped to the function that implements it.
 
 <p align="center">
-  <img src="results/ni_al/boundary_condition_effect.png" width="900"><br>
-  <em>Radial stress through a 24 µm precipitate with 1 % misfit (128³ grid). With a
-  traction-free cell (red) the solver follows the isolated-inclusion solution (circles)
-  inside and outside the precipitate. Fixing the average strain at zero (orange)
-  clamps the cell and shifts the whole profile.</em>
+  <img src="results/ni_al/stress_profiles.png" width="900"><br>
+  <em>Radial stress through a 24 µm spherical precipitate with 1 % misfit (128³ grid).
+  The simulation (line) matches the analytical Eshelby solution (circles) inside and
+  outside the precipitate.</em>
 </p>
 
 ## Results at a glance
 
-| Case | Eshelby (isolated sphere) | Solver, average stress = 0 | Solver, average strain = 0 |
+| Case | Interior stress, Eshelby | Interior stress, simulation | Error |
 |---|---|---|---|
-| Ni matrix / Al precipitate | −1.376 GPa | −1.342 GPa (**+2.5 %**) | −1.408 GPa (−2.3 %) |
-| Al matrix / Ni precipitate | −0.876 GPa | −0.889 GPa (**−1.5 %**) | −0.985 GPa (−12.4 %) |
+| Ni matrix / Al precipitate | −1.376 GPa | −1.342 GPa | **2.5 %** |
+| Al matrix / Ni precipitate | −0.876 GPa | −0.889 GPa | **1.5 %** |
 
-Interior stress plateau, σ₂₂ averaged over |r| < 0.75 R₀. Both cases converge in 25 iterations (~15 s each on 16 cores).
+Each case converges in 25 iterations, about 15 s on 16 cores.
 
-- **The boundary condition must match the analytical problem.** The Eshelby solution is
-  for a precipitate in an infinite, unloaded matrix, so the periodic cell must be free
-  to expand: **average stress = 0** (`load_mode stress`). It then agrees within
-  **2.5 %** for both material pairs, across the whole profile.
-- **Fixing the average strain at zero clamps the cell.** The misfit then builds up an
-  extra uniform compression. The error reaches 12 % when the stiff Ni precipitate
-  expands inside a soft Al matrix.
-- **The remaining ≈ 2 % comes from discretisation.** The interface is diffuse (a few grid
-  cells) and the cell holds a periodic array of precipitates (volume fraction 2.8 %).
-- **A stiffer matrix confines the misfit more.** The interior stress is −1.38 GPa in the
-  Ni matrix vs −0.88 GPa in the Al matrix.
+- **The simulation matches the analytical solution within 2.5 %**, both inside the
+  precipitate and in the surrounding matrix.
+- **A stiffer matrix confines the misfit more.** The precipitate is compressed to
+  −1.38 GPa in the Ni matrix, but only −0.88 GPa in the softer Al matrix.
+- **The small remaining difference comes from the grid.** The precipitate boundary is
+  spread over a few grid cells, and the periodic box holds an array of precipitates
+  rather than a single one.
 
 ## Quick start
 
@@ -92,7 +87,7 @@ scripts/
   analytical_eshelby.py   isotropic Eshelby analytical solution, from any input_params.txt
   plot_stress.py          plot one case: numerical vs. analytical
   plot_stress_compare.py  overlay two cases
-  plot_bc_effect.py       average-stress vs average-strain boundary condition
+  plot_main_figure.py     the figure at the top of this page
 results/
   ni_al/                 the Ni/Al example (see below), its data and plots
 makefile
@@ -128,7 +123,7 @@ load_mode       optional: stress | strain  (see below)
 
 | `load_mode` | Average strain | Average stress | Use for |
 |---|---|---|---|
-| `stress` | solved for | = `sigappl` | isolated precipitate (`sigappl` = 0), applied load |
+| `stress` | solved for | = `sigappl` | isolated precipitate (`sigappl` = 0, the examples), applied load |
 | `strain` | = `homstrain` | whatever results | a cell held at fixed size (e.g. a clamped film) |
 | *(line absent)* | as `stress` if any `sigappl` ≠ 0, otherwise as `strain` | | old input files, unchanged behaviour |
 
@@ -150,9 +145,8 @@ Precipitate radius 24 µm, misfit strain 0.01, 128³ grid with Δx = 1 µm.
 results/ni_al/
   ni_matrix_al_precipitate/   Ni matrix, Al precipitate   (load_mode stress)
   al_matrix_ni_precipitate/   Al matrix, Ni precipitate   (load_mode stress)
-  fixed_strain/<case>/        the same two cases with load_mode strain
   S11_compare.png, S22_compare.png      both cases overlaid
-  boundary_condition_effect.png         the figure at the top of this page
+  stress_profiles.png                   the figure at the top of this page
 ```
 
 Each case folder holds `input_params.txt`, `analytical.c` (the matching Eshelby
