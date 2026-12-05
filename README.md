@@ -13,10 +13,10 @@ Eshelby solution for an isolated spherical inclusion.
 with every equation mapped to the function that implements it.
 
 <p align="center">
-  <img src="results/ni_al/stress_profiles.png" width="900"><br>
-  <em>Radial stress through a 24 µm spherical precipitate with 1 % misfit (128³ grid).
-  The simulation (line) matches the analytical Eshelby solution (circles) inside and
-  outside the precipitate.</em>
+  <img src="results/ni_al/stress_components.png" width="900"><br>
+  <em>Tangential (left) and radial (right) stress through a 24 µm spherical precipitate
+  with 1 % misfit (128³ grid), for both material pairs. The simulation (lines) matches the
+  analytical Eshelby solution (circles) inside and outside the precipitate.</em>
 </p>
 
 ## Results at a glance
@@ -35,6 +35,19 @@ Each case converges in 25 iterations, about 15 s on 16 cores.
 - **The small remaining difference comes from the grid.** The precipitate boundary is
   spread over a few grid cells, and the periodic box holds an array of precipitates
   rather than a single one.
+
+What the stress components at the top show:
+
+- **Inside the precipitate**, both components are equal and constant. The precipitate is
+  squeezed equally in every direction (uniform pressure), because it is 1 % too large
+  for the hole it sits in.
+- **Radial stress (right)** stays compressive in the matrix and fades with distance as
+  (R/r)³. At about 2.5 radii it is almost zero.
+- **Tangential stress (left)** flips to **tension** just outside the precipitate. The
+  expanding precipitate stretches the surrounding matrix like the skin of a balloon.
+  This tension peaks at the interface (+0.6 GPa in the Ni matrix), where yielding or
+  cracking would start.
+- In both components the simulation (lines) follows the analytical solution (circles).
 
 ## Quick start
 
@@ -145,33 +158,21 @@ Precipitate radius 24 µm, misfit strain 0.01, 128³ grid with Δx = 1 µm.
 results/ni_al/
   ni_matrix_al_precipitate/   Ni matrix, Al precipitate   (load_mode stress)
   al_matrix_ni_precipitate/   Al matrix, Ni precipitate   (load_mode stress)
-  stress_components.png                 both stress components, both cases
-  stress_profiles.png                   the figure at the top of this page
+  stress_components.png                 both stress components, both cases (top of this page)
+  stress_profiles.png                   radial stress profile
 ```
 
 Each case folder holds `input_params.txt`, `analytical.c` (the matching Eshelby
 calculation), `Sigma.txt` / `ana_stress.txt` (numerical / analytical stress) and
 `S11.png` / `S22.png`.
 
-### Both stress components
+### Radial stress profile
 
 <p align="center">
-  <img src="results/ni_al/stress_components.png" width="900">
+  <img src="results/ni_al/stress_profiles.png" width="900"><br>
+  <em>Radial stress through the precipitate for each material pair separately, with the
+  interior stress and its error: simulation (line) and analytical Eshelby solution (circles).</em>
 </p>
-
-Stress along a line through the centre of the precipitate (shaded region), for both
-material pairs:
-
-- **Inside the precipitate**, both components are equal and constant. The precipitate is
-  squeezed equally in every direction (uniform pressure), because it is 1 % too large
-  for the hole it sits in.
-- **Radial stress (right)** stays compressive in the matrix and fades with distance as
-  (R/r)³. At about 2.5 radii it is almost zero.
-- **Tangential stress (left)** flips to **tension** just outside the precipitate. The
-  expanding precipitate stretches the surrounding matrix like the skin of a balloon.
-  This tension peaks at the interface (+0.6 GPa in the Ni matrix), where yielding or
-  cracking would start.
-- In both components the simulation (lines) follows the analytical solution (circles).
 
 To run one case by hand:
 
