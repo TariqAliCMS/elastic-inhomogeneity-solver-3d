@@ -14,8 +14,8 @@ EXAMPLE_OUTPUTS = $(foreach c,$(CASES), \
 	results/ni_al/$(c)/Sigma.txt results/ni_al/$(c)/ana_stress.txt \
 	results/ni_al/$(c)/output_params.txt results/ni_al/$(c)/S11.png \
 	results/ni_al/$(c)/S22.png) \
-	results/ni_al/stress_components.png \
-	results/ni_al/stress_profiles.png
+	results/ni_al/line_profiles.png \
+	results/ni_al/radial_profiles.png
 
 all: $(BIN)
 
@@ -55,8 +55,8 @@ examples: $(BIN)
 	python3 scripts/plot_stress_compare.py \
 		results/ni_al/ni_matrix_al_precipitate "Ni matrix, Al precipitate" \
 		results/ni_al/al_matrix_ni_precipitate "Al matrix, Ni precipitate" \
-		1.0e-6 results/ni_al/stress_components.png
-	python3 scripts/plot_main_figure.py results/ni_al results/ni_al/stress_profiles.png
+		1.0e-6 results/ni_al/line_profiles.png
+	python3 scripts/plot_main_figure.py results/ni_al results/ni_al/radial_profiles.png
 
 # 2D mid-plane maps and 3D cut-away views (needs pyvista). Runs both cases again
 # to write the full stress field (stress_field.bin, not tracked in git).
@@ -66,8 +66,8 @@ fields: $(BIN)
 		mv stress_field.bin results/ni_al/$$c/; \
 	done
 	python3 scripts/plot_fields_2d.py results/ni_al/ni_matrix_al_precipitate \
-		results/ni_al/al_matrix_ni_precipitate results/ni_al/stress_fields_2d.png
-	python3 scripts/plot_field_3d.py results/ni_al/ni_matrix_al_precipitate results/ni_al/stress_3d_vm.png vm
+		results/ni_al/al_matrix_ni_precipitate results/ni_al/stress_maps_2d.png
+	python3 scripts/plot_field_3d.py results/ni_al/ni_matrix_al_precipitate results/ni_al/von_mises_3d.png vm
 
 # Removes the build and the outputs of `make run`. The archived example
 # results under results/ are tracked in git and are NOT touched; use
