@@ -13,7 +13,7 @@ Eshelby solution for an isolated spherical inclusion.
 with every equation mapped to the function that implements it.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/014318ad232e4b32917f6c67ca8a4b83d8190b4d/results/ni_al/stress_3d.png" width="400"><br>
+  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/3dc5e86912c35252e4851bd7c7f3fbf81143bf84/results/ni_al/stress_3d.png" width="400"><br>
   <em>3D cut-away of σ<sub>xx</sub> (the tangential stress of the 1D plot below) around a
   misfitting Al precipitate in a Ni matrix: central 96 µm of the 128 µm box, with one
   octant removed. The precipitate is compressed (blue) and the matrix just outside it is
@@ -21,7 +21,7 @@ with every equation mapped to the function that implements it.
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/df0178d0c7099c2c2cce8bd960a7a3823d9460b8/results/ni_al/line_profiles.png" width="900"><br>
+  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/3dc5e86912c35252e4851bd7c7f3fbf81143bf84/results/ni_al/line_profiles.png" width="900"><br>
   <em>Tangential (left) and radial (right) stress through a 24 µm spherical precipitate
   with 1 % misfit (128³ grid), for both material pairs, plotted along the y axis through
   the precipitate centre (x = 0, z = 0; the green line in the maps below). The simulation
