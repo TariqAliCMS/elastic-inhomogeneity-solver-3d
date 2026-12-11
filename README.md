@@ -52,7 +52,7 @@ What the stress components at the top show:
 ## Stress field in 2D and 3D
 
 <p align="center">
-  <img src="results/ni_al/stress_fields_2d.png?v=2" width="880"><br>
+  <img src="results/ni_al/stress_fields_2d.png?v=3" width="880"><br>
   <em>Stress on the mid-plane through the precipitate centre (dashed circle) for both
   material pairs.</em>
 </p>

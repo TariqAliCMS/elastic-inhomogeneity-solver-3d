@@ -76,7 +76,7 @@ def main():
         ext = [-half, half, -half, half]
         fields = [sxx, syy, vm]
         norms = [TwoSlopeNorm(0, -lim_xx, lim_xx), TwoSlopeNorm(0, -lim_h, lim_h), None]
-        cmaps = ["RdBu_r", "RdBu_r", "magma"]
+        cmaps = ["RdBu_r", "RdBu_r", "YlOrRd"]
         for col in range(3):
             ax = axes[row, col]
             kw = dict(origin="lower", extent=ext, cmap=cmaps[col], interpolation="bilinear")
@@ -86,7 +86,7 @@ def main():
                 kw["vmin"], kw["vmax"] = 0, lim_vm
             ims[col] = ax.imshow(fields[col].T, **kw)
             ax.add_patch(Circle((0, 0), r, fill=False, ls="--", lw=1.4,
-                                color="k" if col < 2 else "w"))
+                                color="k"))
             ax.set_xticks([-50, 0, 50])
             ax.set_yticks([-50, 0, 50])
             if row == 0:
