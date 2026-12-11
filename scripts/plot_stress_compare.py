@@ -21,7 +21,8 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
 R0_UM = 24.0
-plt.rcParams.update({"font.size": 13, "axes.linewidth": 1.1})
+plt.rcParams.update({"font.size": 17, "axes.linewidth": 1.2,
+                     "xtick.labelsize": 16, "ytick.labelsize": 16})
 
 
 def load_case(case_dir, dx):
@@ -46,7 +47,7 @@ def main():
     cases = [(load_case(dirA, dx), labelA, "#c0392b"),
              (load_case(dirB, dx), labelB, "#1f3b57")]
 
-    fig, axes = plt.subplots(1, 2, figsize=(12, 5.2))
+    fig, axes = plt.subplots(1, 2, figsize=(12, 6.0))
     titles = {"11": "Tangential stress $\\sigma_{11}$\n(around the precipitate)",
               "22": "Radial stress $\\sigma_{22}$\n(pointing away from the centre)"}
     for ax, comp in zip(axes, ("11", "22")):
@@ -57,19 +58,20 @@ def main():
             ax.plot(c["x"], c[comp], "-", lw=2.4, color=col, zorder=2)
         ax.axhline(0, color="grey", lw=0.6)
         ax.set_xlim(-64, 64)
-        ax.set_title(titles[comp], fontsize=13)
+        ax.set_title(titles[comp], fontsize=18)
         ax.set_xlabel("distance from centre (µm)")
         ax.set_ylabel("stress (GPa)")
         ymin, ymax = ax.get_ylim()
         ax.text(0, ymax - 0.04 * (ymax - ymin), "precipitate", ha="center",
-                va="top", fontsize=11, color="#5b6b7f")
+                va="top", fontsize=14, color="#5b6b7f")
     handles = [Line2D([], [], color=col, lw=3, label=lab) for _, lab, col in cases] + [
         Line2D([], [], color="k", lw=2.4, label="simulation"),
         Line2D([], [], color="k", marker="o", ls="", mfc="white", ms=6,
                label="Eshelby (analytical)")]
     fig.legend(handles=handles, frameon=False, ncol=4, loc="lower center",
-               fontsize=12, bbox_to_anchor=(0.5, -0.01))
-    fig.tight_layout(rect=(0, 0.08, 1, 1))
+               fontsize=14, bbox_to_anchor=(0.5, -0.01),
+               handlelength=1.6, columnspacing=1.2)
+    fig.tight_layout(rect=(0, 0.09, 1, 1))
     fig.savefig(out, dpi=300)
     print(f"wrote {out}")
 

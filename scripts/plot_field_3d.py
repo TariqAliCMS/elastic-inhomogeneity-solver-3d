@@ -14,14 +14,14 @@ import sys
 
 import numpy as np
 import pyvista as pv
-from PIL import Image
 import matplotlib
-import matplotlib.colors
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 
 COMP = {"xx": 0, "yy": 1, "zz": 2}
-NAMES = {"xx": "stress sigma_xx (GPa)", "yy": "sigma_yy (GPa)", "zz": "sigma_zz (GPa)",
-         "h": "hydrostatic stress (GPa)", "vm": "von Mises stress (GPa)"}
 HALF = 48.0
+LABELS = {"xx": r"$\sigma_{xx}$ (GPa)", "yy": r"$\sigma_{yy}$ (GPa)", "zz": r"$\sigma_{zz}$ (GPa)",
+          "h": "hydrostatic stress (GPa)", "vm": "von Mises stress (GPa)"}
 
 
 def read_params(path):
@@ -80,11 +80,7 @@ def main():
         rc = np.linalg.norm(cut.cell_centers().points, axis=1)
         pl.add_mesh(cut.extract_cells(np.where(rc < r)[0]), color=ppt_color, lighting=False)
         cut = cut.extract_cells(np.where(rc >= r)[0])
-    pl.add_mesh(cut, scalars="s", cmap=cmap, clim=clim, lighting=False,
-                scalar_bar_args=dict(title=NAMES[comp], vertical=False, color="black",
-                                     title_font_size=44, label_font_size=42,
-                                     position_x=0.12, position_y=0.03,
-                                     height=0.11, width=0.76, n_labels=3, fmt="%.1f"))
+    pl.add_mesh(cut, scalars="s", cmap=cmap, clim=clim, lighting=False, show_scalar_bar=False)
     box = grid.extract_points(keep, adjacent_cells=False).extract_surface(algorithm="dataset_surface")
     pl.add_mesh(box.extract_feature_edges(feature_angle=60), color="black", line_width=2)
     if title:
@@ -96,7 +92,17 @@ def main():
     ys, xs = np.where(mask)
     pad = 10
     img = img[max(ys.min() - pad, 0):ys.max() + pad, max(xs.min() - pad, 0):xs.max() + pad]
-    Image.fromarray(img).save(out)
+    fig = plt.figure(figsize=(6, 7.4))
+    ax = fig.add_axes([0.0, 0.17, 1.0, 0.83])
+    ax.imshow(img)
+    ax.axis("off")
+    cax = fig.add_axes([0.12, 0.08, 0.76, 0.035])
+    sm = plt.cm.ScalarMappable(cmap=cmap, norm=plt.Normalize(*clim))
+    cb = fig.colorbar(sm, cax=cax, orientation="horizontal")
+    cb.set_label(LABELS[comp], fontsize=17)
+    cb.ax.tick_params(labelsize=15)
+    fig.savefig(out, dpi=200)
+    plt.close(fig)
     print("wrote", out)
 
 
