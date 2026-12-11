@@ -70,7 +70,7 @@ def main():
     if comp in ("vm",):
         k = nz // 2
         lim = float(max(np.abs(s[0][:, :, k]).max(), np.abs(s[1][:, :, k]).max()))
-        cmap, clim = VM_CMAP, (0, lim)
+        cmap, clim = "RdBu_r", (-lim, lim)
         X = (np.arange(nx) - nx // 2) * dx
         core = np.hypot(X[:, None], X[None, :]) < 0.7 * r
         sxx_in = float(s[0][:, :, k][core].mean())

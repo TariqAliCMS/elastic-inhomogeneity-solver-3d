@@ -77,8 +77,8 @@ def main():
         half = n * dx / 2
         ext = [-half, half, -half, half]
         fields = [sxx, syy, vm]
-        norms = [TwoSlopeNorm(0, -lim_xx, lim_xx), TwoSlopeNorm(0, -lim_h, lim_h), None]
-        cmaps = ["RdBu_r", "RdBu_r", VM_CMAP]
+        norms = [TwoSlopeNorm(0, -lim_xx, lim_xx)] * 3
+        cmaps = ["RdBu_r"] * 3
         xc = (np.arange(n) - n // 2) * dx
         core = np.hypot(xc[:, None], xc[None, :]) < 0.7 * r
         ppt_color = plt.get_cmap("RdBu_r")(norms[0](sxx[core].mean()))
@@ -109,8 +109,7 @@ def main():
                 ax.set_ylabel(f"{LABELS[row]}\n\ny (µm)")
     for col in range(3):
         cb = fig.colorbar(ims[col], ax=axes[:, col], orientation="horizontal",
-                          shrink=0.85, pad=0.02, aspect=25,
-                          extend="max" if col == 2 else "neither")
+                          shrink=0.85, pad=0.02, aspect=25)
         cb.set_label("stress (GPa)")
     fig.savefig(out, dpi=200)
     print("wrote", out)
