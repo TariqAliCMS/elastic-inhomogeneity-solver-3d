@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Stress maps on the mid-plane (z = nz/2) through the precipitate centre, for both
-Ni/Al cases: sigma_xx, hydrostatic stress and von Mises stress.
+Ni/Al cases: sigma_xx, sigma_yy and von Mises stress.
 
 Usage:
     python3 plot_fields_2d.py <case1_dir> <case2_dir> <out.png>
@@ -60,21 +60,21 @@ def main():
     for c in cases:
         s, dx, r = load(c)
         k = s.shape[3] // 2
-        h, vm = invariants(s[:, :, :, k])
-        planes.append((s[0, :, :, k], h, vm, dx, r))
+        _, vm = invariants(s[:, :, :, k])
+        planes.append((s[0, :, :, k], s[1, :, :, k], vm, dx, r))
 
-    titles = [r"$\sigma_{xx}$", r"hydrostatic $\sigma_h$", r"von Mises $\sigma_{vM}$"]
-    lim_xx = max(np.abs(p[0]).max() for p in planes)
-    lim_h = max(np.abs(p[1]).max() for p in planes)
+    titles = [r"$\sigma_{xx}$", r"$\sigma_{yy}$", r"von Mises $\sigma_{vM}$"]
+    lim_xx = max(max(np.abs(p[0]).max(), np.abs(p[1]).max()) for p in planes)
+    lim_h = lim_xx
     lim_vm = max(p[2].max() for p in planes)
 
     fig, axes = plt.subplots(2, 3, figsize=(14, 9.6), constrained_layout=True)
     ims = [None] * 3
-    for row, (sxx, h, vm, dx, r) in enumerate(planes):
+    for row, (sxx, syy, vm, dx, r) in enumerate(planes):
         n = sxx.shape[0]
         half = n * dx / 2
         ext = [-half, half, -half, half]
-        fields = [sxx, h, vm]
+        fields = [sxx, syy, vm]
         norms = [TwoSlopeNorm(0, -lim_xx, lim_xx), TwoSlopeNorm(0, -lim_h, lim_h), None]
         cmaps = ["RdBu_r", "RdBu_r", "magma"]
         for col in range(3):

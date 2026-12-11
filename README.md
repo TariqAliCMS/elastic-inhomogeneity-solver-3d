@@ -52,7 +52,7 @@ What the stress components at the top show:
 ## Stress field in 2D and 3D
 
 <p align="center">
-  <img src="results/ni_al/stress_fields_2d.png" width="880"><br>
+  <img src="results/ni_al/stress_fields_2d.png?v=2" width="880"><br>
   <em>Stress on the mid-plane through the precipitate centre (dashed circle) for both
   material pairs.</em>
 </p>
@@ -60,8 +60,8 @@ What the stress components at the top show:
 - **σ<sub>xx</sub> (left)** is compressive inside the precipitate. In the matrix it is
   compressive along x and tensile along y: the same balloon-skin tension as in the line
   profiles, now seen as two lobes.
-- **Hydrostatic stress (middle)** sits entirely inside the precipitate. The matrix
-  outside is in pure shear with zero mean stress, as Eshelby's solution predicts.
+- **σ<sub>yy</sub> (middle)** is the same pattern turned by 90°: tensile along x and
+  compressive along y in the matrix, as expected for a spherical precipitate.
 - **von Mises stress (right)** is zero inside the precipitate (pure pressure) and peaks
   in a thin shell just outside the interface. That shell is where the matrix would
   yield first.
