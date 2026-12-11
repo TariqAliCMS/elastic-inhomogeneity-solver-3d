@@ -19,11 +19,9 @@ import matplotlib
 import matplotlib.colors
 
 COMP = {"xx": 0, "yy": 1, "zz": 2}
-NAMES = {"xx": "sigma_xx (GPa)", "yy": "sigma_yy (GPa)", "zz": "sigma_zz (GPa)",
+NAMES = {"xx": "stress sigma_xx (GPa)", "yy": "sigma_yy (GPa)", "zz": "sigma_zz (GPa)",
          "h": "hydrostatic stress (GPa)", "vm": "von Mises stress (GPa)"}
 HALF = 48.0
-PPT_COLOR = "#0b3c6f"
-VM_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list("vm", matplotlib.colormaps["RdBu_r"](np.linspace(0.5, 1.0, 256)))
 
 
 def read_params(path):
@@ -67,26 +65,21 @@ def main():
     keep = ~((x[:, 0] > 0) & (x[:, 1] < 0) & (x[:, 2] > 0))
     cut = grid.extract_points(keep, adjacent_cells=False).extract_surface(algorithm="dataset_surface")
 
-    if comp in ("vm",):
-        k = nz // 2
-        lim = float(max(np.abs(s[0][:, :, k]).max(), np.abs(s[1][:, :, k]).max()))
-        cmap, clim = "RdBu_r", (-lim, lim)
+    k = nz // 2
+    lim = float(max(np.abs(s[0][:, :, k]).max(), np.abs(s[1][:, :, k]).max()))
+    cmap, clim = "RdBu_r", (-lim, lim)
+    if comp == "vm":
         X = (np.arange(nx) - nx // 2) * dx
         core = np.hypot(X[:, None], X[None, :]) < 0.7 * r
         sxx_in = float(s[0][:, :, k][core].mean())
         ppt_color = matplotlib.colormaps["RdBu_r"](0.5 * (1 + sxx_in / lim))[:3]
-    else:
-        lim = float(np.abs(f).max())
-        cmap, clim = "RdBu_r", (-lim, lim)
 
     pl = pv.Plotter(off_screen=True, window_size=(1200, 1250))
     pl.set_background("white")
-    rc = np.linalg.norm(cut.cell_centers().points, axis=1)
-    inside = np.where(rc < r)[0]
-    outside = np.where(rc >= r)[0]
-    ppt = cut.extract_cells(inside)
-    cut = cut.extract_cells(outside)
-    pl.add_mesh(ppt, color=ppt_color if comp == "vm" else PPT_COLOR, lighting=False)
+    if comp == "vm":
+        rc = np.linalg.norm(cut.cell_centers().points, axis=1)
+        pl.add_mesh(cut.extract_cells(np.where(rc < r)[0]), color=ppt_color, lighting=False)
+        cut = cut.extract_cells(np.where(rc >= r)[0])
     pl.add_mesh(cut, scalars="s", cmap=cmap, clim=clim, lighting=False,
                 scalar_bar_args=dict(title=NAMES[comp], vertical=False, color="black",
                                      title_font_size=44, label_font_size=42,

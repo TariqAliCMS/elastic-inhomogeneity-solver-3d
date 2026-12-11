@@ -67,7 +67,7 @@ fields: $(BIN)
 	done
 	python3 scripts/plot_fields_2d.py results/ni_al/ni_matrix_al_precipitate \
 		results/ni_al/al_matrix_ni_precipitate results/ni_al/stress_maps_2d.png
-	python3 scripts/plot_field_3d.py results/ni_al/ni_matrix_al_precipitate results/ni_al/von_mises_3d.png vm
+	python3 scripts/plot_field_3d.py results/ni_al/ni_matrix_al_precipitate results/ni_al/stress_3d.png xx
 
 # Removes the build and the outputs of `make run`. The archived example
 # results under results/ are tracked in git and are NOT touched; use
