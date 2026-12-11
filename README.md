@@ -13,7 +13,7 @@ Eshelby solution for an isolated spherical inclusion.
 with every equation mapped to the function that implements it.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/main/results/ni_al/von_mises_3d.png?v=9" width="400"><br>
+  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/main/results/ni_al/von_mises_3d.png?v=10" width="400"><br>
   <em>3D cut-away of the von Mises stress around a misfitting Al precipitate (blue) in a
   Ni matrix: central 96 µm of the 128 µm box, with one octant removed. The matrix is
   most heavily stressed (red) in a shell around the precipitate.</em>
@@ -61,7 +61,7 @@ What the stress components at the top show:
 ## Stress field in 2D
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/main/results/ni_al/stress_maps_2d.png?v=9" width="880"><br>
+  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/main/results/ni_al/stress_maps_2d.png?v=10" width="880"><br>
   <em>Stress on the mid-plane (z = 0) through the precipitate centre (dashed circle) for
   both material pairs. The green line (x = 0, top left) is where the 1D profiles above are taken:
   along it σ<sub>xx</sub> is the tangential and σ<sub>yy</sub> the radial stress.</em>

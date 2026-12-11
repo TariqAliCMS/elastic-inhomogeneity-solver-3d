@@ -68,7 +68,13 @@ def main():
     cut = grid.extract_points(keep, adjacent_cells=False).extract_surface(algorithm="dataset_surface")
 
     if comp in ("vm",):
-        cmap, clim = VM_CMAP, (0, float(f.max()))
+        k = nz // 2
+        lim = float(max(np.abs(s[0][:, :, k]).max(), np.abs(s[1][:, :, k]).max()))
+        cmap, clim = VM_CMAP, (0, lim)
+        X = (np.arange(nx) - nx // 2) * dx
+        core = np.hypot(X[:, None], X[None, :]) < 0.7 * r
+        sxx_in = float(s[0][:, :, k][core].mean())
+        ppt_color = matplotlib.colormaps["RdBu_r"](0.5 * (1 + sxx_in / lim))[:3]
     else:
         lim = float(np.abs(f).max())
         cmap, clim = "RdBu_r", (-lim, lim)
@@ -80,7 +86,7 @@ def main():
     outside = np.where(rc >= r)[0]
     ppt = cut.extract_cells(inside)
     cut = cut.extract_cells(outside)
-    pl.add_mesh(ppt, color=PPT_COLOR, lighting=False)
+    pl.add_mesh(ppt, color=ppt_color if comp == "vm" else PPT_COLOR, lighting=False)
     pl.add_mesh(cut, scalars="s", cmap=cmap, clim=clim, lighting=False,
                 scalar_bar_args=dict(title=NAMES[comp], vertical=False, color="black",
                                      title_font_size=44, label_font_size=42,

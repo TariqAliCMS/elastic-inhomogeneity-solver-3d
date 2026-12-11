@@ -69,7 +69,6 @@ def main():
     titles = [r"$\sigma_{xx}$", r"$\sigma_{yy}$", r"von Mises $\sigma_{vM}$"]
     lim_xx = max(max(np.abs(p[0]).max(), np.abs(p[1]).max()) for p in planes)
     lim_h = lim_xx
-    lim_vm = max(p[2].max() for p in planes)
 
     fig, axes = plt.subplots(2, 3, figsize=(14, 9.6), constrained_layout=True)
     ims = [None] * 3
@@ -80,19 +79,22 @@ def main():
         fields = [sxx, syy, vm]
         norms = [TwoSlopeNorm(0, -lim_xx, lim_xx), TwoSlopeNorm(0, -lim_h, lim_h), None]
         cmaps = ["RdBu_r", "RdBu_r", VM_CMAP]
+        xc = (np.arange(n) - n // 2) * dx
+        core = np.hypot(xc[:, None], xc[None, :]) < 0.7 * r
+        ppt_color = plt.get_cmap("RdBu_r")(norms[0](sxx[core].mean()))
         for col in range(3):
             ax = axes[row, col]
             kw = dict(origin="lower", extent=ext, cmap=cmaps[col], interpolation="bilinear")
             if norms[col] is not None:
                 kw["norm"] = norms[col]
             else:
-                kw["vmin"], kw["vmax"] = 0, lim_vm
+                kw["vmin"], kw["vmax"] = 0, lim_xx
             ims[col] = ax.imshow(fields[col].T, **kw)
             if col < 2:
                 ax.add_patch(Circle((0, 0), r, fill=False, ls="--", lw=1.4,
                                     color="k"))
             else:
-                ax.add_patch(Circle((0.5 * dx, 0.5 * dx), r + 0.5 * dx, color="#0b3c6f"))
+                ax.add_patch(Circle((0.5 * dx, 0.5 * dx), r + 0.5 * dx, color=ppt_color))
             if row == 0 and col == 0:
                 ax.plot([0, 0], [-half, half], color="#1b9e3e", lw=2.2)
                 ax.text(3, half - 4, "1D line", color="#1b9e3e", fontsize=14,
@@ -107,7 +109,8 @@ def main():
                 ax.set_ylabel(f"{LABELS[row]}\n\ny (µm)")
     for col in range(3):
         cb = fig.colorbar(ims[col], ax=axes[:, col], orientation="horizontal",
-                          shrink=0.85, pad=0.02, aspect=25)
+                          shrink=0.85, pad=0.02, aspect=25,
+                          extend="max" if col == 2 else "neither")
         cb.set_label("stress (GPa)")
     fig.savefig(out, dpi=200)
     print("wrote", out)
