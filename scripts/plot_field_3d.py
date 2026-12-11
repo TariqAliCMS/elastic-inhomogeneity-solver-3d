@@ -14,11 +14,13 @@ import sys
 
 import numpy as np
 import pyvista as pv
+from PIL import Image
 
 COMP = {"xx": 0, "yy": 1, "zz": 2}
 NAMES = {"xx": "sigma_xx (GPa)", "yy": "sigma_yy (GPa)", "zz": "sigma_zz (GPa)",
          "h": "hydrostatic stress (GPa)", "vm": "von Mises stress (GPa)"}
 HALF = 48.0
+PPT_COLOR = "#3b6ea5"
 
 
 def read_params(path):
@@ -70,17 +72,29 @@ def main():
 
     pl = pv.Plotter(off_screen=True, window_size=(1200, 1250))
     pl.set_background("white")
+    rc = np.linalg.norm(cut.cell_centers().points, axis=1)
+    inside = np.where(rc < r)[0]
+    outside = np.where(rc >= r)[0]
+    ppt = cut.extract_cells(inside)
+    cut = cut.extract_cells(outside)
+    pl.add_mesh(ppt, color=PPT_COLOR, lighting=False)
     pl.add_mesh(cut, scalars="s", cmap=cmap, clim=clim, lighting=False,
                 scalar_bar_args=dict(title=NAMES[comp], vertical=False, color="black",
-                                     title_font_size=30, label_font_size=28,
-                                     position_x=0.2, position_y=0.04,
-                                     height=0.09, width=0.6, n_labels=5, fmt="%.1f"))
-    pl.add_mesh(cut.extract_feature_edges(feature_angle=60), color="black", line_width=2)
+                                     title_font_size=44, label_font_size=42,
+                                     position_x=0.12, position_y=0.03,
+                                     height=0.11, width=0.76, n_labels=3, fmt="%.1f"))
+    box = grid.extract_points(keep, adjacent_cells=False).extract_surface(algorithm="dataset_surface")
+    pl.add_mesh(box.extract_feature_edges(feature_angle=60), color="black", line_width=2)
     if title:
         pl.add_text(title, position="upper_edge", font_size=22, color="black")
     pl.camera_position = [(230, -200, 170), (0, 0, -8), (0, 0, 1)]
     pl.camera.zoom(0.93)
-    pl.screenshot(out)
+    img = pl.screenshot(None, return_img=True)
+    mask = (img[:, :, :3] < 250).any(axis=2)
+    ys, xs = np.where(mask)
+    pad = 10
+    img = img[max(ys.min() - pad, 0):ys.max() + pad, max(xs.min() - pad, 0):xs.max() + pad]
+    Image.fromarray(img).save(out)
     print("wrote", out)
 
 

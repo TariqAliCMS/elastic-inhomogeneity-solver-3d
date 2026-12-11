@@ -87,8 +87,8 @@ def main():
             ims[col] = ax.imshow(fields[col].T, **kw)
             ax.add_patch(Circle((0, 0), r, fill=False, ls="--", lw=1.4,
                                 color="k"))
-            ax.plot([0, 0], [-half, half], color="#1b9e3e", lw=2.2)
             if row == 0 and col == 0:
+                ax.plot([0, 0], [-half, half], color="#1b9e3e", lw=2.2)
                 ax.text(3, half - 4, "1D line", color="#1b9e3e", fontsize=14,
                         fontweight="bold", va="top")
             ax.set_xticks([-50, 0, 50])

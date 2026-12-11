@@ -13,12 +13,14 @@ Eshelby solution for an isolated spherical inclusion.
 with every equation mapped to the function that implements it.
 
 <p align="center">
-  <img src="results/ni_al/stress_components.png" width="900"><br>
-  <em>Tangential (left) and radial (right) stress through a 24 µm spherical precipitate
-  with 1 % misfit (128³ grid), for both material pairs, plotted along the y axis through
-  the precipitate centre (x = 0, z = 0; the green line in the maps below). The simulation
+  <img src="results/ni_al/stress_components.png?v=2" width="620">
+  <img src="results/ni_al/stress_3d_vm.png?v=4" width="246"><br>
+  <em>Left: tangential and radial stress through a 24 µm spherical precipitate with 1 %
+  misfit (128³ grid), for both material pairs, plotted along the y axis through the
+  precipitate centre (x = 0, z = 0; the green line in the maps below). The simulation
   (lines) matches the analytical Eshelby solution (circles) inside and outside the
-  precipitate.</em>
+  precipitate. Right: 3D cut-away of the von Mises stress in the Ni matrix around the Al
+  precipitate (blue), central 96 µm of the box with one octant removed.</em>
 </p>
 
 ## Results at a glance
@@ -51,12 +53,12 @@ What the stress components at the top show:
   cracking would start.
 - In both components the simulation (lines) follows the analytical solution (circles).
 
-## Stress field in 2D and 3D
+## Stress field in 2D
 
 <p align="center">
-  <img src="results/ni_al/stress_fields_2d.png?v=4" width="880"><br>
+  <img src="results/ni_al/stress_fields_2d.png?v=5" width="880"><br>
   <em>Stress on the mid-plane (z = 0) through the precipitate centre (dashed circle) for
-  both material pairs. The green line (x = 0) is where the 1D profiles above are taken:
+  both material pairs. The green line (x = 0, top left) is where the 1D profiles above are taken:
   along it σ<sub>xx</sub> is the tangential and σ<sub>yy</sub> the radial stress.</em>
 </p>
 
@@ -68,12 +70,6 @@ What the stress components at the top show:
 - **von Mises stress (right)** is zero inside the precipitate (pure pressure) and peaks
   in a thin shell just outside the interface. That shell is where the matrix would
   yield first.
-
-<p align="center">
-  <img src="results/ni_al/stress_3d_vm.png?v=2" width="560"><br>
-  <em>3D cut-away of the von Mises stress in the Ni matrix with an Al precipitate
-  (central 96 µm of the 128 µm box, one octant removed).</em>
-</p>
 
 ## Quick start
 
