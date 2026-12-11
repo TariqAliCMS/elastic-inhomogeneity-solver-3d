@@ -15,12 +15,14 @@ import sys
 import numpy as np
 import pyvista as pv
 from PIL import Image
+import matplotlib.colors
 
 COMP = {"xx": 0, "yy": 1, "zz": 2}
 NAMES = {"xx": "sigma_xx (GPa)", "yy": "sigma_yy (GPa)", "zz": "sigma_zz (GPa)",
          "h": "hydrostatic stress (GPa)", "vm": "von Mises stress (GPa)"}
 HALF = 48.0
-PPT_COLOR = "#3b6ea5"
+PPT_COLOR = "#c0141e"
+VM_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list("vm", ["#e0a800", "#000000"])
 
 
 def read_params(path):
@@ -65,7 +67,7 @@ def main():
     cut = grid.extract_points(keep, adjacent_cells=False).extract_surface(algorithm="dataset_surface")
 
     if comp in ("vm",):
-        cmap, clim = "YlOrRd", (0, float(f.max()))
+        cmap, clim = VM_CMAP, (0, float(f.max()))
     else:
         lim = float(np.abs(f).max())
         cmap, clim = "RdBu_r", (-lim, lim)

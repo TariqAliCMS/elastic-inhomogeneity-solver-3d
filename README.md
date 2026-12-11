@@ -13,14 +13,19 @@ Eshelby solution for an isolated spherical inclusion.
 with every equation mapped to the function that implements it.
 
 <p align="center">
-  <img src="results/ni_al/stress_components.png?v=2" width="620">
-  <img src="results/ni_al/stress_3d_vm.png?v=4" width="246"><br>
-  <em>Left: tangential and radial stress through a 24 µm spherical precipitate with 1 %
-  misfit (128³ grid), for both material pairs, plotted along the y axis through the
-  precipitate centre (x = 0, z = 0; the green line in the maps below). The simulation
+  <img src="results/ni_al/stress_3d_vm.png?v=5" width="400"><br>
+  <em>3D cut-away of the von Mises stress around a misfitting Al precipitate (red) in a
+  Ni matrix: central 96 µm of the 128 µm box, with one octant removed. The matrix is
+  most heavily stressed (dark) in a thin shell around the precipitate.</em>
+</p>
+
+<p align="center">
+  <img src="results/ni_al/stress_components.png?v=2" width="900"><br>
+  <em>Tangential (left) and radial (right) stress through a 24 µm spherical precipitate
+  with 1 % misfit (128³ grid), for both material pairs, plotted along the y axis through
+  the precipitate centre (x = 0, z = 0; the green line in the maps below). The simulation
   (lines) matches the analytical Eshelby solution (circles) inside and outside the
-  precipitate. Right: 3D cut-away of the von Mises stress in the Ni matrix around the Al
-  precipitate (blue), central 96 µm of the box with one octant removed.</em>
+  precipitate.</em>
 </p>
 
 ## Results at a glance
