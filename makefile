@@ -58,6 +58,18 @@ examples: $(BIN)
 		1.0e-6 results/ni_al/stress_components.png
 	python3 scripts/plot_main_figure.py results/ni_al results/ni_al/stress_profiles.png
 
+# 2D mid-plane maps and 3D cut-away views (needs pyvista). Runs both cases again
+# to write the full stress field (stress_field.bin, not tracked in git).
+fields: $(BIN)
+	@for c in $(CASES); do \
+		./$(BIN) results/ni_al/$$c/input_params.txt results/ni_al/$$c/output_params.txt; \
+		mv stress_field.bin results/ni_al/$$c/; \
+	done
+	python3 scripts/plot_fields_2d.py results/ni_al/ni_matrix_al_precipitate \
+		results/ni_al/al_matrix_ni_precipitate results/ni_al/stress_fields_2d.png
+	python3 scripts/plot_field_3d.py results/ni_al/ni_matrix_al_precipitate results/ni_al/stress_3d_xx.png xx
+	python3 scripts/plot_field_3d.py results/ni_al/ni_matrix_al_precipitate results/ni_al/stress_3d_vm.png vm
+
 # Removes the build and the outputs of `make run`. The archived example
 # results under results/ are tracked in git and are NOT touched; use
 # `make clean-examples` to delete those too (then `make examples` rebuilds them).
@@ -67,4 +79,4 @@ clean:
 clean-examples:
 	rm -f $(EXAMPLE_OUTPUTS)
 
-.PHONY: all run examples clean clean-examples
+.PHONY: all run examples fields clean clean-examples

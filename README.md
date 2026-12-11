@@ -49,6 +49,30 @@ What the stress components at the top show:
   cracking would start.
 - In both components the simulation (lines) follows the analytical solution (circles).
 
+## Stress field in 2D and 3D
+
+<p align="center">
+  <img src="results/ni_al/stress_fields_2d.png" width="880"><br>
+  <em>Stress on the mid-plane through the precipitate centre (dashed circle) for both
+  material pairs.</em>
+</p>
+
+- **σ<sub>xx</sub> (left)** is compressive inside the precipitate. In the matrix it is
+  compressive along x and tensile along y: the same balloon-skin tension as in the line
+  profiles, now seen as two lobes.
+- **Hydrostatic stress (middle)** sits entirely inside the precipitate. The matrix
+  outside is in pure shear with zero mean stress, as Eshelby's solution predicts.
+- **von Mises stress (right)** is zero inside the precipitate (pure pressure) and peaks
+  in a thin shell just outside the interface. That shell is where the matrix would
+  yield first.
+
+<p align="center">
+  <img src="results/ni_al/stress_3d_xx.png" width="430">
+  <img src="results/ni_al/stress_3d_vm.png" width="430"><br>
+  <em>3D cut-away of the Ni matrix with an Al precipitate (central 96 µm of the
+  128 µm box, one octant removed): σ<sub>xx</sub> (left) and von Mises stress (right).</em>
+</p>
+
 ## Quick start
 
 ```
@@ -56,6 +80,7 @@ sudo apt install libfftw3-dev   # one-time, if not already installed
 make                             # build
 make run                         # run + compare with the analytical solution + plot
 make examples                    # regenerate everything in results/ni_al/ (~1 min)
+make fields                      # 2D and 3D stress-field figures (needs pyvista)
 ```
 
 `make run` runs the solver on `config/input_params.txt`, computes the
@@ -91,7 +116,7 @@ src/                     solver source
   read_input.c           parses config/input_params.txt
   init_microstructure.c  builds the spherical precipitate field
   init_displacement.c    initial displacement guess
-  elastic_solver.c       the FFT iteration + final stress -> Sigma.txt
+  elastic_solver.c       the FFT iteration + final stress -> Sigma.txt, stress_field.bin
 config/
   input_params.txt       run parameters
 docs/
@@ -101,6 +126,8 @@ scripts/
   plot_stress.py          plot one case: numerical vs. analytical
   plot_stress_compare.py  both stress components for two cases
   plot_main_figure.py     the figure at the top of this page
+  plot_fields_2d.py       mid-plane stress maps (needs stress_field.bin)
+  plot_field_3d.py        3D cut-away view of one stress component
 results/
   ni_al/                 the Ni/Al example (see below), its data and plots
 makefile
@@ -160,6 +187,8 @@ results/ni_al/
   al_matrix_ni_precipitate/   Al matrix, Ni precipitate   (load_mode stress)
   stress_components.png                 both stress components, both cases (top of this page)
   stress_profiles.png                   radial stress profile
+  stress_fields_2d.png                  mid-plane stress maps, both cases
+  stress_3d_xx.png / stress_3d_vm.png   3D cut-away views
 ```
 
 Each case folder holds `input_params.txt`, `analytical.c` (the matching Eshelby

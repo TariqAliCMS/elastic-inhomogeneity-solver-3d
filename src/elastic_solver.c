@@ -443,6 +443,18 @@ void elastic_solver(void)
     }
     fclose(fp);
 
+    fp = fopen("stress_field.bin", "wb");
+    if (fp) {
+        long n3 = (long)nx * ny * nz, q;
+        float *buf = (float*)malloc(sizeof(float) * n3);
+        for (i = 0; i < 6; i++) {
+            for (q = 0; q < n3; q++) buf[q] = (float)sigma_v[i][q];
+            fwrite(buf, sizeof(float), n3, fp);
+        }
+        free(buf);
+        fclose(fp);
+    }
+
     fftw_free(str_v0); fftw_free(str_v1); fftw_free(str_v2);
     fftw_free(str_v3); fftw_free(str_v4); fftw_free(str_v5);
     fftw_free(unewx); fftw_free(unewy); fftw_free(unewz);
