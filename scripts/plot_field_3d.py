@@ -63,7 +63,7 @@ def main():
     cut = grid.extract_points(keep, adjacent_cells=False).extract_surface(algorithm="dataset_surface")
 
     if comp in ("vm",):
-        cmap, clim = "magma", (0, float(f.max()))
+        cmap, clim = "YlOrRd", (0, float(f.max()))
     else:
         lim = float(np.abs(f).max())
         cmap, clim = "RdBu_r", (-lim, lim)
@@ -75,7 +75,7 @@ def main():
                                      title_font_size=30, label_font_size=28,
                                      position_x=0.2, position_y=0.04,
                                      height=0.09, width=0.6, n_labels=5, fmt="%.1f"))
-    pl.add_mesh(cut.extract_feature_edges(feature_angle=60), color="white" if comp == "vm" else "black", line_width=2)
+    pl.add_mesh(cut.extract_feature_edges(feature_angle=60), color="black", line_width=2)
     if title:
         pl.add_text(title, position="upper_edge", font_size=22, color="black")
     pl.camera_position = [(230, -200, 170), (0, 0, -8), (0, 0, 1)]

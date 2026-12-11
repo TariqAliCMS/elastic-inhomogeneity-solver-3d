@@ -67,10 +67,9 @@ What the stress components at the top show:
   yield first.
 
 <p align="center">
-  <img src="results/ni_al/stress_3d_xx.png" width="430">
-  <img src="results/ni_al/stress_3d_vm.png" width="430"><br>
-  <em>3D cut-away of the Ni matrix with an Al precipitate (central 96 µm of the
-  128 µm box, one octant removed): σ<sub>xx</sub> (left) and von Mises stress (right).</em>
+  <img src="results/ni_al/stress_3d_vm.png?v=2" width="560"><br>
+  <em>3D cut-away of the von Mises stress in the Ni matrix with an Al precipitate
+  (central 96 µm of the 128 µm box, one octant removed).</em>
 </p>
 
 ## Quick start
@@ -188,7 +187,7 @@ results/ni_al/
   stress_components.png                 both stress components, both cases (top of this page)
   stress_profiles.png                   radial stress profile
   stress_fields_2d.png                  mid-plane stress maps, both cases
-  stress_3d_xx.png / stress_3d_vm.png   3D cut-away views
+  stress_3d_vm.png                      3D cut-away of the von Mises stress
 ```
 
 Each case folder holds `input_params.txt`, `analytical.c` (the matching Eshelby
