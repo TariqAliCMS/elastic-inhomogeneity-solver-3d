@@ -13,10 +13,11 @@ Eshelby solution for an isolated spherical inclusion.
 with every equation mapped to the function that implements it.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/df0178d0c7099c2c2cce8bd960a7a3823d9460b8/results/ni_al/von_mises_3d.png" width="400"><br>
+  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/a9733cd53e57c0e13fcca0265017271c80c87af0/results/ni_al/von_mises_3d.png" width="400"><br>
   <em>3D cut-away of the von Mises stress around a misfitting Al precipitate (blue) in a
   Ni matrix: central 96 µm of the 128 µm box, with one octant removed. The matrix is
-  most heavily stressed (red) in a shell around the precipitate.</em>
+  most heavily stressed (red) in a shell around the precipitate. Same colour scale as the
+  σ maps below; the precipitate is drawn in its σ<sub>xx</sub> colour.</em>
 </p>
 
 <p align="center">
@@ -61,7 +62,7 @@ What the stress components at the top show:
 ## Stress field in 2D
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/df0178d0c7099c2c2cce8bd960a7a3823d9460b8/results/ni_al/stress_maps_2d.png" width="880"><br>
+  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/a9733cd53e57c0e13fcca0265017271c80c87af0/results/ni_al/stress_maps_2d.png" width="880"><br>
   <em>Stress on the mid-plane (z = 0) through the precipitate centre (dashed circle) for
   both material pairs. The green line (x = 0, top left) is where the 1D profiles above are taken:
   along it σ<sub>xx</sub> is the tangential and σ<sub>yy</sub> the radial stress.</em>
@@ -72,7 +73,7 @@ What the stress components at the top show:
   profiles, now seen as two lobes.
 - **σ<sub>yy</sub> (middle)** is the same pattern turned by 90°: tensile along x and
   compressive along y in the matrix, as expected for a spherical precipitate.
-- **von Mises stress (right)** is zero inside the precipitate (blue; pure pressure) and peaks
+- **von Mises stress (right)**, on the same colour scale, is zero inside the precipitate (pure pressure; drawn in its σ<sub>xx</sub> colour) and peaks
   in a thin shell just outside the interface. That shell is where the matrix would
   yield first.
 
