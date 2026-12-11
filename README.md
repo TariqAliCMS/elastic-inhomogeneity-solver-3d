@@ -15,8 +15,10 @@ with every equation mapped to the function that implements it.
 <p align="center">
   <img src="results/ni_al/stress_components.png" width="900"><br>
   <em>Tangential (left) and radial (right) stress through a 24 µm spherical precipitate
-  with 1 % misfit (128³ grid), for both material pairs. The simulation (lines) matches the
-  analytical Eshelby solution (circles) inside and outside the precipitate.</em>
+  with 1 % misfit (128³ grid), for both material pairs, plotted along the y axis through
+  the precipitate centre (x = 0, z = 0; the green line in the maps below). The simulation
+  (lines) matches the analytical Eshelby solution (circles) inside and outside the
+  precipitate.</em>
 </p>
 
 ## Results at a glance
@@ -52,9 +54,10 @@ What the stress components at the top show:
 ## Stress field in 2D and 3D
 
 <p align="center">
-  <img src="results/ni_al/stress_fields_2d.png?v=3" width="880"><br>
-  <em>Stress on the mid-plane through the precipitate centre (dashed circle) for both
-  material pairs.</em>
+  <img src="results/ni_al/stress_fields_2d.png?v=4" width="880"><br>
+  <em>Stress on the mid-plane (z = 0) through the precipitate centre (dashed circle) for
+  both material pairs. The green line (x = 0) is where the 1D profiles above are taken:
+  along it σ<sub>xx</sub> is the tangential and σ<sub>yy</sub> the radial stress.</em>
 </p>
 
 - **σ<sub>xx</sub> (left)** is compressive inside the precipitate. In the matrix it is
