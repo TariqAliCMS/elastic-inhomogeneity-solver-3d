@@ -19,7 +19,7 @@ from matplotlib.colors import TwoSlopeNorm
 from matplotlib.patches import Circle
 from matplotlib.colors import LinearSegmentedColormap
 
-VM_CMAP = LinearSegmentedColormap.from_list("vm", [(0.0, "#e0a800"), (0.45, "#c0141e"), (1.0, "#5a000c")])
+VM_CMAP = LinearSegmentedColormap.from_list("vm", [(0.0, "#e0a800"), (0.2, "#d89c00"), (0.6, "#c0141e"), (1.0, "#5a000c")])
 
 LABELS = ["Ni matrix, Al precipitate", "Al matrix, Ni precipitate"]
 
