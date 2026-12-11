@@ -13,11 +13,11 @@ Eshelby solution for an isolated spherical inclusion.
 with every equation mapped to the function that implements it.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/a9733cd53e57c0e13fcca0265017271c80c87af0/results/ni_al/von_mises_3d.png" width="400"><br>
-  <em>3D cut-away of the von Mises stress around a misfitting Al precipitate (blue) in a
-  Ni matrix: central 96 µm of the 128 µm box, with one octant removed. The matrix is
-  most heavily stressed (red) in a shell around the precipitate. Same colour scale as the
-  σ maps below; the precipitate is drawn in its σ<sub>xx</sub> colour.</em>
+  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/014318ad232e4b32917f6c67ca8a4b83d8190b4d/results/ni_al/stress_3d.png" width="400"><br>
+  <em>3D cut-away of σ<sub>xx</sub> (the tangential stress of the 1D plot below) around a
+  misfitting Al precipitate in a Ni matrix: central 96 µm of the 128 µm box, with one
+  octant removed. The precipitate is compressed (blue) and the matrix just outside it is
+  stretched (red). Same colour scale as the 2D maps.</em>
 </p>
 
 <p align="center">
@@ -192,7 +192,7 @@ results/ni_al/
   line_profiles.png                     both stress components, both cases (top of this page)
   radial_profiles.png                   radial stress profile
   stress_maps_2d.png                    mid-plane stress maps, both cases
-  von_mises_3d.png                      3D cut-away of the von Mises stress
+  stress_3d.png                         3D cut-away of sigma_xx
 ```
 
 Each case folder holds `input_params.txt`, `analytical.c` (the matching Eshelby
