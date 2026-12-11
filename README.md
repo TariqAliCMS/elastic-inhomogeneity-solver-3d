@@ -20,7 +20,7 @@ with every equation mapped to the function that implements it.
 </p>
 
 <p align="center">
-  <img src="results/ni_al/stress_components.png?v=2" width="900"><br>
+  <img src="results/ni_al/stress_components.png?v=3" width="900"><br>
   <em>Tangential (left) and radial (right) stress through a 24 µm spherical precipitate
   with 1 % misfit (128³ grid), for both material pairs, plotted along the y axis through
   the precipitate centre (x = 0, z = 0; the green line in the maps below). The simulation
@@ -201,7 +201,7 @@ calculation), `Sigma.txt` / `ana_stress.txt` (numerical / analytical stress) and
 ### Radial stress profile
 
 <p align="center">
-  <img src="results/ni_al/stress_profiles.png" width="900"><br>
+  <img src="results/ni_al/stress_profiles.png?v=2" width="900"><br>
   <em>Radial stress through the precipitate for each material pair separately, with the
   interior stress and its error: simulation (line) and analytical Eshelby solution (circles).</em>
 </p>

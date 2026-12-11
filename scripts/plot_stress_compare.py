@@ -57,7 +57,6 @@ def main():
             ax.plot(c["x"], c[comp], "-", lw=2.4, color=col, zorder=2)
         ax.axhline(0, color="grey", lw=0.6)
         ax.set_xlim(-64, 64)
-        ax.grid(alpha=0.25)
         ax.set_title(titles[comp], fontsize=13)
         ax.set_xlabel("distance from centre (µm)")
         ax.set_ylabel("stress (GPa)")

@@ -48,7 +48,6 @@ def main():
         ax.set_title(f"{label}\ninterior: {A:.2f} GPa, error {abs(err):.1f} %", fontsize=13)
         ax.set_xlabel("distance from centre (µm)")
         ax.set_xlim(-64, 64)
-        ax.grid(alpha=0.25)
     axes[0].set_ylabel("radial stress (GPa)")
     axes[1].legend(frameon=False, loc="lower center", fontsize=12)
     fig.tight_layout()
