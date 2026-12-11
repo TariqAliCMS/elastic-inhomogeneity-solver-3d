@@ -19,7 +19,7 @@ from matplotlib.colors import TwoSlopeNorm
 from matplotlib.patches import Circle
 from matplotlib.colors import LinearSegmentedColormap
 
-VM_CMAP = LinearSegmentedColormap.from_list("vm", [(0.0, "#e0a800"), (0.2, "#d89c00"), (0.6, "#c0141e"), (1.0, "#5a000c")])
+VM_CMAP = LinearSegmentedColormap.from_list("vm", plt.get_cmap("RdBu_r")(np.linspace(0.5, 1.0, 256)))
 
 LABELS = ["Ni matrix, Al precipitate", "Al matrix, Ni precipitate"]
 
@@ -92,7 +92,7 @@ def main():
                 ax.add_patch(Circle((0, 0), r, fill=False, ls="--", lw=1.4,
                                     color="k"))
             else:
-                ax.add_patch(Circle((0.5 * dx, 0.5 * dx), r + 0.5 * dx, color="k"))
+                ax.add_patch(Circle((0.5 * dx, 0.5 * dx), r + 0.5 * dx, color="#0b3c6f"))
             if row == 0 and col == 0:
                 ax.plot([0, 0], [-half, half], color="#1b9e3e", lw=2.2)
                 ax.text(3, half - 4, "1D line", color="#1b9e3e", fontsize=14,

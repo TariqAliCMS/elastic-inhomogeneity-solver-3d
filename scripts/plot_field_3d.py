@@ -15,14 +15,15 @@ import sys
 import numpy as np
 import pyvista as pv
 from PIL import Image
+import matplotlib
 import matplotlib.colors
 
 COMP = {"xx": 0, "yy": 1, "zz": 2}
 NAMES = {"xx": "sigma_xx (GPa)", "yy": "sigma_yy (GPa)", "zz": "sigma_zz (GPa)",
          "h": "hydrostatic stress (GPa)", "vm": "von Mises stress (GPa)"}
 HALF = 48.0
-PPT_COLOR = "#000000"
-VM_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list("vm", [(0.0, "#e0a800"), (0.2, "#d89c00"), (0.6, "#c0141e"), (1.0, "#5a000c")])
+PPT_COLOR = "#0b3c6f"
+VM_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list("vm", matplotlib.colormaps["RdBu_r"](np.linspace(0.5, 1.0, 256)))
 
 
 def read_params(path):
