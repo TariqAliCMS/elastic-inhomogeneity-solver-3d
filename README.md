@@ -13,14 +13,14 @@ Eshelby solution for an isolated spherical inclusion.
 with every equation mapped to the function that implements it.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/main/results/ni_al/von_mises_3d.png?v=10" width="400"><br>
+  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/df0178d0c7099c2c2cce8bd960a7a3823d9460b8/results/ni_al/von_mises_3d.png" width="400"><br>
   <em>3D cut-away of the von Mises stress around a misfitting Al precipitate (blue) in a
   Ni matrix: central 96 µm of the 128 µm box, with one octant removed. The matrix is
   most heavily stressed (red) in a shell around the precipitate.</em>
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/main/results/ni_al/line_profiles.png?v=8" width="900"><br>
+  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/df0178d0c7099c2c2cce8bd960a7a3823d9460b8/results/ni_al/line_profiles.png" width="900"><br>
   <em>Tangential (left) and radial (right) stress through a 24 µm spherical precipitate
   with 1 % misfit (128³ grid), for both material pairs, plotted along the y axis through
   the precipitate centre (x = 0, z = 0; the green line in the maps below). The simulation
@@ -61,7 +61,7 @@ What the stress components at the top show:
 ## Stress field in 2D
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/main/results/ni_al/stress_maps_2d.png?v=10" width="880"><br>
+  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/df0178d0c7099c2c2cce8bd960a7a3823d9460b8/results/ni_al/stress_maps_2d.png" width="880"><br>
   <em>Stress on the mid-plane (z = 0) through the precipitate centre (dashed circle) for
   both material pairs. The green line (x = 0, top left) is where the 1D profiles above are taken:
   along it σ<sub>xx</sub> is the tangential and σ<sub>yy</sub> the radial stress.</em>
@@ -201,7 +201,7 @@ calculation), `Sigma.txt` / `ana_stress.txt` (numerical / analytical stress) and
 ### Radial stress profile
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/main/results/ni_al/radial_profiles.png?v=8" width="900"><br>
+  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/df0178d0c7099c2c2cce8bd960a7a3823d9460b8/results/ni_al/radial_profiles.png" width="900"><br>
   <em>Radial stress through the precipitate for each material pair separately, with the
   interior stress and its error: simulation (line) and analytical Eshelby solution (circles).</em>
 </p>
