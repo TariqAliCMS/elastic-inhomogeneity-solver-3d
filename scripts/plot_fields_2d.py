@@ -17,6 +17,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.colors import TwoSlopeNorm
 from matplotlib.patches import Circle
+from matplotlib.colors import LinearSegmentedColormap
+
+VM_CMAP = LinearSegmentedColormap.from_list("vm", [(0.0, "#e0a800"), (0.45, "#c0141e"), (1.0, "#5a000c")])
 
 LABELS = ["Ni matrix, Al precipitate", "Al matrix, Ni precipitate"]
 
@@ -76,7 +79,7 @@ def main():
         ext = [-half, half, -half, half]
         fields = [sxx, syy, vm]
         norms = [TwoSlopeNorm(0, -lim_xx, lim_xx), TwoSlopeNorm(0, -lim_h, lim_h), None]
-        cmaps = ["RdBu_r", "RdBu_r", "YlOrRd"]
+        cmaps = ["RdBu_r", "RdBu_r", VM_CMAP]
         for col in range(3):
             ax = axes[row, col]
             kw = dict(origin="lower", extent=ext, cmap=cmaps[col], interpolation="bilinear")
@@ -85,8 +88,11 @@ def main():
             else:
                 kw["vmin"], kw["vmax"] = 0, lim_vm
             ims[col] = ax.imshow(fields[col].T, **kw)
-            ax.add_patch(Circle((0, 0), r, fill=False, ls="--", lw=1.4,
-                                color="k"))
+            if col < 2:
+                ax.add_patch(Circle((0, 0), r, fill=False, ls="--", lw=1.4,
+                                    color="k"))
+            else:
+                ax.add_patch(Circle((0.5 * dx, 0.5 * dx), r + 0.5 * dx, color="k"))
             if row == 0 and col == 0:
                 ax.plot([0, 0], [-half, half], color="#1b9e3e", lw=2.2)
                 ax.text(3, half - 4, "1D line", color="#1b9e3e", fontsize=14,

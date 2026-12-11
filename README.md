@@ -13,10 +13,10 @@ Eshelby solution for an isolated spherical inclusion.
 with every equation mapped to the function that implements it.
 
 <p align="center">
-  <img src="results/ni_al/stress_3d_vm.png?v=5" width="400"><br>
-  <em>3D cut-away of the von Mises stress around a misfitting Al precipitate (red) in a
+  <img src="results/ni_al/stress_3d_vm.png?v=6" width="400"><br>
+  <em>3D cut-away of the von Mises stress around a misfitting Al precipitate (black) in a
   Ni matrix: central 96 µm of the 128 µm box, with one octant removed. The matrix is
-  most heavily stressed (dark) in a thin shell around the precipitate.</em>
+  most heavily stressed (red) in a shell around the precipitate.</em>
 </p>
 
 <p align="center">
@@ -61,7 +61,7 @@ What the stress components at the top show:
 ## Stress field in 2D
 
 <p align="center">
-  <img src="results/ni_al/stress_fields_2d.png?v=5" width="880"><br>
+  <img src="results/ni_al/stress_fields_2d.png?v=6" width="880"><br>
   <em>Stress on the mid-plane (z = 0) through the precipitate centre (dashed circle) for
   both material pairs. The green line (x = 0, top left) is where the 1D profiles above are taken:
   along it σ<sub>xx</sub> is the tangential and σ<sub>yy</sub> the radial stress.</em>
@@ -72,7 +72,7 @@ What the stress components at the top show:
   profiles, now seen as two lobes.
 - **σ<sub>yy</sub> (middle)** is the same pattern turned by 90°: tensile along x and
   compressive along y in the matrix, as expected for a spherical precipitate.
-- **von Mises stress (right)** is zero inside the precipitate (pure pressure) and peaks
+- **von Mises stress (right)** is zero inside the precipitate (black; pure pressure) and peaks
   in a thin shell just outside the interface. That shell is where the matrix would
   yield first.
 

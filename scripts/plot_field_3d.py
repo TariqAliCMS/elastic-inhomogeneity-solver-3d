@@ -21,8 +21,8 @@ COMP = {"xx": 0, "yy": 1, "zz": 2}
 NAMES = {"xx": "sigma_xx (GPa)", "yy": "sigma_yy (GPa)", "zz": "sigma_zz (GPa)",
          "h": "hydrostatic stress (GPa)", "vm": "von Mises stress (GPa)"}
 HALF = 48.0
-PPT_COLOR = "#c0141e"
-VM_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list("vm", ["#e0a800", "#000000"])
+PPT_COLOR = "#000000"
+VM_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list("vm", [(0.0, "#e0a800"), (0.45, "#c0141e"), (1.0, "#5a000c")])
 
 
 def read_params(path):
