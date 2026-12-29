@@ -31,10 +31,8 @@ with every equation mapped to the function that implements it.
 
 ## Results at a glance
 
-| Case | Interior stress, Eshelby | Interior stress, simulation | Error |
-|---|---|---|---|
-| Ni matrix / Al precipitate | −1.376 GPa | −1.342 GPa | **2.5 %** |
-| Al matrix / Ni precipitate | −0.876 GPa | −0.889 GPa | **1.5 %** |
+- **Ni matrix, Al precipitate:** interior stress −1.342 GPa vs −1.376 GPa (Eshelby), error **2.5 %**.
+- **Al matrix, Ni precipitate:** interior stress −0.889 GPa vs −0.876 GPa (Eshelby), error **1.5 %**.
 
 Each case converges in 25 iterations, about 15 s on 16 cores.
 
@@ -77,10 +75,6 @@ What the stress components at the top show:
   in a thin shell just outside the interface. That shell is where the matrix would
   yield first.
 
-## Code
-
-The source code is not publicly available. This repository contains the results, figures and data only. Access to the code can be requested from the author.
-
 ## How it works
 
 - A precipitate is a sphere of radius `R0`, represented by a smooth field `phi`:
@@ -98,15 +92,13 @@ The source code is not publicly available. This repository contains the results,
 
 ## Example: Ni / Al precipitate pair
 
-`results/ni_al/` models a nickel matrix with an aluminum
-precipitate. They use **isotropic** cubic constants matched to the real Ni/Al
+`results/ni_al/` holds two cases: a nickel matrix with an aluminium precipitate, and the
+reverse. Both use **isotropic** cubic constants matched to the real Ni/Al
 Voigt–Reuss–Hill bulk and shear moduli, with `C44 = (C11 − C12)/2` so the material is
 exactly isotropic, as the analytical solution assumes:
 
-| | C11 (GPa) | C12 (GPa) | C44 (GPa) |
-|---|---|---|---|
-| Ni-equivalent | 295.25 | 122.93 | 86.16 |
-| Al-equivalent | 111.22 | 58.94  | 26.14 |
+- **Ni-equivalent:** C11 = 295.25, C12 = 122.93, C44 = 86.16 GPa.
+- **Al-equivalent:** C11 = 111.22, C12 = 58.94, C44 = 26.14 GPa.
 
 Precipitate radius 24 µm, misfit strain 0.01, 128³ grid with Δx = 1 µm.
 
@@ -115,23 +107,18 @@ results/ni_al/
   ni_matrix_al_precipitate/   Ni matrix, Al precipitate   (load_mode stress)
   al_matrix_ni_precipitate/   Al matrix, Ni precipitate   (load_mode stress)
   line_profiles.png                     both stress components, both cases (top of this page)
-  radial_profiles.png                   radial stress profile
   stress_maps_2d.png                    mid-plane stress maps, both cases
   stress_3d.png                         3D cut-away of sigma_xx
 ```
 
-Each case folder holds `input_params.txt`, `analytical.c` (the matching Eshelby
-calculation), `Sigma.txt` / `ana_stress.txt` (numerical / analytical stress) and
+Each case folder holds `Sigma.txt` (simulated stress along the y axis through the centre:
+grid index, then the six stress components in Pa, σ11, σ22, σ33 first), `ana_stress.txt` (Eshelby solution) and
 `S11.png` / `S22.png`.
 
-### Radial stress profile
+## Code
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/TariqAliCMS/elastic-inhomogeneity-solver-3d/261d3d70836e1904806004eebbb8a0d510957843/results/ni_al/radial_profiles.png" width="900"><br>
-  <em>Radial stress through the precipitate for each material pair separately, with the
-  interior stress and its error: simulation (line) and analytical Eshelby solution (circles).</em>
-</p>
+The source code is not publicly available. This repository contains the results, figures and data only. Access to the code can be requested from the author.
 
-## Credits
+## Author
 
 Tariq Ali, School of Materials Science and Engineering, Kookmin University, Seoul.
